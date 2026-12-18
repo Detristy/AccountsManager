@@ -55,4 +55,18 @@ public class ConsoleInput {
             }
         }
     }
+    public RecordType readRecordType(){
+        System.out.println("|| CODE | DESCRIPTION ||");
+        for(RecordType type : RecordType.values()){
+            System.out.printf("|| %-4d | %-11s ||\n",type.getCode(),type.getDescription());
+        }
+        while(true){
+            int input = readInteger("Please enter a type code: ");
+            RecordType type = RecordType.values()[input];
+            if (type != null){
+                return type;
+            }
+            System.out.println("Invalid input. Please try again.");
+        }
+    }
 }
