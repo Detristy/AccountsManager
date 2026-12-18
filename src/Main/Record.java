@@ -3,21 +3,21 @@ package Main;
 public class Record {
     private String name;
     private double price;
-    private int type;
+    private RecordType type;
     private String remark;
     public Record(){
         name = "Default";
         price = 0.0;
-        type = 0;
+        type = RecordType.OTHER;
         remark = "Default";
     }
-    public Record(String name,double price,int type){
+    public Record(String name,double price,RecordType type){
         this.name = name;
         this.price = price;
         this.type = type;
         remark = "Default";
     }
-    public Record(String name,double price,int type,String remark){
+    public Record(String name,double price,RecordType type,String remark){
         this(name,price,type);
         this.remark = remark;
     }
@@ -33,10 +33,10 @@ public class Record {
     public void setPrice(double price){
         this.price = price;
     }
-    public int getType(){
+    public RecordType getType(){
         return type;
     }
-    public void setType(int type){
+    public void setType(RecordType type){
         this.type = type;
     }
     public String getRemark(){
@@ -47,7 +47,7 @@ public class Record {
     }
     public String toString(int id){
         return String.format(
-                "|| %-4d | %-20s | %-6.2f | %-4d | %-20s ||",
+                "|| %-4d | %-20s | %-6.2f | %-10s | %-20s ||",
                 id, name, price, type, remark);
     }
 }

@@ -12,7 +12,6 @@ public class ConsoleMenu {
         System.out.println("3.Display All Records");
         System.out.println("4.Exit");
         System.out.println("=======");
-        //System.out.println("=======");
     }
     public void startMenu(){
         while(true){
@@ -38,20 +37,15 @@ public class ConsoleMenu {
     private void consoleAddRecord(){
         String name = input.readLine("Please enter the name: ");
         double price = input.readPositiveDouble("Please enter the price: ");
-        int type = input.readInteger("Please enter type: ");
-        //input.readLine("");
-        while(true){
-            if (input.readConfirm("Do you want to add the remark? (Y/N): ")){
-                String remark = input.readLine("Please enter the remark: ");
-                manager.addRecord(name,price,type,remark);
-                System.out.println("Successfully added!");
-                break;
-            }
-            else {
-                manager.addRecord(name,price,type);
-                System.out.println("Successfully added!");
-                break;
-            }
+        RecordType type = input.readRecordType();
+        if (input.readConfirm("Do you want to add the remark? (Y/N): ")){
+            String remark = input.readLine("Please enter the remark: ");
+            manager.addRecord(name,price,type,remark);
+            System.out.println("Successfully added!");
+        }
+        else {
+            manager.addRecord(name,price,type);
+            System.out.println("Successfully added!");
         }
     }
     private void consoleDisplay(){
@@ -60,7 +54,7 @@ public class ConsoleMenu {
             System.out.println("No records found!");
             return;
         }
-        System.out.printf("|| %-4s | %-20s | %-6s | %-4s | %-20s ||\n",
+        System.out.printf("|| %-4s | %-20s | %-6s | %-10s | %-20s ||\n",
                 "ID", "NAME", "PRICE", "TYPE", "REMARK");
         for (int i = 0; i<records.size(); i++){
             Record recAtI = records.get(i);
@@ -82,17 +76,15 @@ public class ConsoleMenu {
                 System.out.println("Record not found, please try again: ");
             }
             else{
-                while(true){
-                    if(input.readConfirm("Do you want to remove this record? (Y/N): ")){
-                        if (manager.deleteRecord(id)){
-                            System.out.println("Successfully removed!");
-                            return;
-                        }
-                    }
-                    else {
-                        System.out.println("Cancelled!");
+                if(input.readConfirm("Do you want to remove this record? (Y/N): ")){
+                    if (manager.deleteRecord(id)){
+                        System.out.println("Successfully removed!");
                         return;
                     }
+                }
+                else {
+                    System.out.println("Cancelled!");
+                    return;
                 }
             }
         }

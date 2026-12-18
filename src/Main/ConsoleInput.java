@@ -62,7 +62,7 @@ public class ConsoleInput {
         }
         while(true){
             int input = readInteger("Please enter a type code: ");
-            RecordType type = RecordType.values()[input];
+            RecordType type = RecordType.findByCode(input);
             if (type != null){
                 return type;
             }

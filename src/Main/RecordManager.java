@@ -7,11 +7,11 @@ public class RecordManager {
     public RecordManager() {
         records = new ArrayList<Record>();
     }
-    public void addRecord(String name,double price,int type){
+    public void addRecord(String name,double price,RecordType type){
         Record record = new Record(name,price,type);
         records.add(record);
     }
-    public void addRecord(String name,double price,int type,String remark){
+    public void addRecord(String name,double price,RecordType type,String remark){
         Record record = new Record(name,price,type,remark);
         records.add(record);
     }
