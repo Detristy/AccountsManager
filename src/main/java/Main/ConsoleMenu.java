@@ -47,6 +47,12 @@ public class ConsoleMenu {
             manager.addRecord(name,price,type);
             System.out.println("Successfully added!");
         }
+        if (manager.saveRecords()){
+            System.out.println("Successfully saved!");
+        }
+        else{
+            System.out.println("Failed to save!");
+        }
     }
     private void consoleDisplay(){
         ArrayList<Record> records = manager.getRecords();
@@ -79,6 +85,12 @@ public class ConsoleMenu {
                 if(input.readConfirm("Do you want to remove this record? (Y/N): ")){
                     if (manager.deleteRecord(id)){
                         System.out.println("Successfully removed!");
+                        if (manager.saveRecords()){
+                            System.out.println("Successfully saved!");
+                        }
+                        else{
+                            System.out.println("Failed to save!");
+                        }
                         return;
                     }
                 }

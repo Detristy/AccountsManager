@@ -3,10 +3,14 @@ package Main;
 import java.util.ArrayList;
 
 public class RecordManager {
-    private ArrayList<Record> records;
+    RecordStorage storage;
+    private final ArrayList<Record> records;
+
     public RecordManager() {
-        records = new ArrayList<Record>();
+        storage = new RecordStorage("data/records.json");
+        records = storage.loadRecords();
     }
+
     public void addRecord(String name,double price,RecordType type){
         Record record = new Record(name,price,type);
         records.add(record);
@@ -31,5 +35,8 @@ public class RecordManager {
         }
         records.remove(idx);
         return true;
+    }
+    public boolean saveRecords(){
+        return storage.saveRecordsToFile(records);
     }
 }
