@@ -1,5 +1,6 @@
 package Main;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 
 public class RecordManager {
@@ -11,12 +12,12 @@ public class RecordManager {
         records = storage.loadRecords();
     }
 
-    public void addRecord(String name,double price,RecordType type){
-        Record record = new Record(name,price,type);
+    public void addRecord(String name, double price, RecordType type, LocalDate date){
+        Record record = new Record(name,price,type,date);
         records.add(record);
     }
-    public void addRecord(String name,double price,RecordType type,String remark){
-        Record record = new Record(name,price,type,remark);
+    public void addRecord(String name,double price,RecordType type,String remark,LocalDate date){
+        Record record = new Record(name,price,type,remark,date);
         records.add(record);
     }
     public ArrayList<Record> getRecords(){

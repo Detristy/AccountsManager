@@ -1,5 +1,7 @@
 package Main;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.Scanner;
 
 public class ConsoleInput {
@@ -22,6 +24,20 @@ public class ConsoleInput {
             }
             catch(NumberFormatException e){
                 System.out.println("Invalid input. Please try again.");
+            }
+        }
+    }
+    public LocalDate readDate(String prompt){
+        while(true){
+            String input = readLine(prompt);
+            if(input.isEmpty()){
+                return LocalDate.now();
+            }
+            try{
+                return LocalDate.parse(input);
+            }
+            catch (DateTimeParseException e){
+                System.out.println("Invalid input. Please use yyyy-MM-dd (e.g. 2026-12-20), or press Enter for today.");
             }
         }
     }

@@ -1,5 +1,6 @@
 package Main;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 
 public class ConsoleMenu {
@@ -38,13 +39,14 @@ public class ConsoleMenu {
         String name = input.readLine("Please enter the name: ");
         double price = input.readPositiveDouble("Please enter the price: ");
         RecordType type = input.readRecordType();
+        LocalDate date = input.readDate("Please enter the date (yyyy-MM-dd, or enter for today): ");
         if (input.readConfirm("Do you want to add the remark? (Y/N): ")){
             String remark = input.readLine("Please enter the remark: ");
-            manager.addRecord(name,price,type,remark);
+            manager.addRecord(name,price,type,remark,date);
             System.out.println("Successfully added!");
         }
         else {
-            manager.addRecord(name,price,type);
+            manager.addRecord(name,price,type,date);
             System.out.println("Successfully added!");
         }
         if (manager.saveRecords()){
@@ -60,8 +62,8 @@ public class ConsoleMenu {
             System.out.println("No records found!");
             return;
         }
-        System.out.printf("|| %-4s | %-20s | %-6s | %-10s | %-20s ||\n",
-                "ID", "NAME", "PRICE", "TYPE", "REMARK");
+        System.out.printf("|| %-4s | %-20s | %-6s | %-10s | %-10s | %-20s ||\n",
+                "ID", "NAME", "PRICE", "TYPE", "DATE", "REMARK");
         for (int i = 0; i<records.size(); i++){
             Record recAtI = records.get(i);
             System.out.println(recAtI.toString(i+1));

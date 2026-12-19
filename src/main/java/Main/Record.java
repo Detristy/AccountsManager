@@ -1,24 +1,29 @@
 package Main;
 
+import java.time.LocalDate;
+
 public class Record {
     private String name;
     private double price;
     private RecordType type;
     private String remark;
+    private LocalDate date;
     public Record(){
         name = "Default";
         price = 0.0;
         type = RecordType.OTHER;
         remark = "Default";
+        date = LocalDate.now();
     }
-    public Record(String name,double price,RecordType type){
+    public Record(String name,double price,RecordType type,LocalDate date){
         this.name = name;
         this.price = price;
         this.type = type;
         remark = "Default";
+        this.date = date;
     }
-    public Record(String name,double price,RecordType type,String remark){
-        this(name,price,type);
+    public Record(String name,double price,RecordType type,String remark,LocalDate date){
+        this(name,price,type,date);
         this.remark = remark;
     }
     public String getName(){
@@ -45,9 +50,15 @@ public class Record {
     public void setRemark(String remark){
         this.remark = remark;
     }
+    public LocalDate getDate() {
+        return date;
+    }
+    public void setDate(LocalDate date){
+        this.date = date;
+    }
     public String toString(int id){
         return String.format(
-                "|| %-4d | %-20s | %-6.2f | %-10s | %-20s ||",
-                id, name, price, type, remark);
+                "|| %-4d | %-20s | %-6.2f | %-10s | %-10s | %-20s ||",
+                id, name, price, type, date, remark);
     }
 }
