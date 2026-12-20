@@ -1,15 +1,14 @@
 package Main;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 
-public class ModifyRecordCommand implements MenuCommand{
+public class RecordModifyCommand implements MenuCommand{
     private final RecordManager manager;
     private final ConsoleInput input;
-    private final DisplayRecordsCommand display;
-    public ModifyRecordCommand(RecordManager manager, ConsoleInput input, DisplayRecordsCommand display) {
+    public RecordModifyCommand(RecordManager manager, ConsoleInput input) {
         this.manager = manager;
         this.input = input;
-        this.display = display;
     }
 
     private boolean applyModification(int id, ModifyType field) {
@@ -30,11 +29,12 @@ public class ModifyRecordCommand implements MenuCommand{
     }
 
     private Integer selectRecordId(){
-        if (manager.getRecords().isEmpty()){
+        ArrayList<Record> records = manager.getRecords();
+        if (records.isEmpty()){
             System.out.println("No records found!");
             return null;
         }
-        display.execute();
+        ConsoleHelper.printTable(records);
         while(true){
             int id = input.readInteger("Please enter the record id or enter \"-1\" to cancel: ");
             if (id == -1){
@@ -72,15 +72,15 @@ public class ModifyRecordCommand implements MenuCommand{
                 continue;
             }
             if (applyModification(id, field)){
-                System.out.println("Successfully modified!");
+                ConsoleHelper.printSuccess("modified");
                 if (manager.saveRecords()) {
-                    System.out.println("Successfully saved!");
+                    ConsoleHelper.printSuccess("saved");
                 } else {
-                    System.out.println("Failed to save!");
+                    ConsoleHelper.printFail("save");
                 }
             }
             else{
-                System.out.println("Failed to modify!");
+                ConsoleHelper.printFail("modify");
             }
         }
     }

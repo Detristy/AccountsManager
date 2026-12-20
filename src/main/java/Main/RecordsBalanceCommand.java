@@ -2,10 +2,11 @@ package Main;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
 
-public class RecordsPriceSumCommand implements MenuCommand{
+public class RecordsBalanceCommand implements MenuCommand{
     private final RecordManager manager;
-    public RecordsPriceSumCommand(RecordManager manager){
+    public RecordsBalanceCommand(RecordManager manager){
         this.manager = manager;
     }
 
@@ -24,7 +25,12 @@ public class RecordsPriceSumCommand implements MenuCommand{
     @Override
     public void execute(){
         BigDecimal balance = BigDecimal.ZERO;
-        for (Record record : manager.getRecords()){
+        ArrayList<Record> records = manager.getRecords();
+        if (records.isEmpty()){
+            ConsoleHelper.printFail("get balance");
+            return;
+        }
+        for (Record record : records){
             if (record.getType() == RecordType.INCOME){
                 balance = balance.add(record.getPrice());
             }
@@ -32,6 +38,7 @@ public class RecordsPriceSumCommand implements MenuCommand{
                 balance = balance.subtract(record.getPrice());
             }
         }
+        ConsoleHelper.printSuccess("got balance");
         showBalance(round(balance));
     }
 }

@@ -59,7 +59,7 @@ public class Record {
     }
     public String toString(int id){
         return String.format(
-                "|| %-4d | %-20s | %-6.2f | %-10s | %-10s | %-20s ||",
+                "|| %-4d | %-20s | %-10.2f | %-10s | %-10s | %-20s ||",
                 id, name, price, type, date, remark);
     }
 }

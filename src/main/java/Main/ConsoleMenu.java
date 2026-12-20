@@ -12,14 +12,14 @@ public class ConsoleMenu {
     private final ConsoleInput input = new ConsoleInput();
     private final RecordManager manager = new RecordManager();
     private final List<MenuCommand> menuCommands = new ArrayList<>();
-    private final DisplayRecordsCommand display = new DisplayRecordsCommand(manager);
 
     public ConsoleMenu(){
-        menuCommands.add(new AddRecordCommand(manager,input));
-        menuCommands.add(new RemoveRecordCommand(manager,input,display));
-        menuCommands.add(new ModifyRecordCommand(manager,input,display));
-        menuCommands.add(new RecordsPriceSumCommand(manager));
-        menuCommands.add(display);
+        menuCommands.add(new RecordAddCommand(manager,input));
+        menuCommands.add(new RecordRemoveCommand(manager,input));
+        menuCommands.add(new RecordModifyCommand(manager,input));
+        menuCommands.add(new RecordsBalanceCommand(manager));
+        menuCommands.add(new RecordFilterCommand(manager,input));
+        menuCommands.add(new RecordsDisplayCommand(manager));
     }
 
     /**
@@ -35,7 +35,7 @@ public class ConsoleMenu {
     }
 
     /**
-     * 启动控制台主循环，根据用户输入分发到对应操作，输入 6 退出。
+     * 启动控制台主循环，根据用户输入分发到对应操作，输入最后一个数字退出。
      */
     public void startMenu(){
         while(true){

@@ -1,20 +1,21 @@
 package Main;
 
-public class RemoveRecordCommand implements MenuCommand {
+import java.util.ArrayList;
+
+public class RecordRemoveCommand implements MenuCommand {
     private final RecordManager manager;
     private final ConsoleInput input;
-    private final DisplayRecordsCommand display;
-    public RemoveRecordCommand(RecordManager manager, ConsoleInput input, DisplayRecordsCommand display) {
+    public RecordRemoveCommand(RecordManager manager, ConsoleInput input) {
         this.manager = manager;
         this.input = input;
-        this.display = display;
     }
     private Integer selectRecordId(){
-        if (manager.getRecords().isEmpty()){
+        ArrayList<Record> records = manager.getRecords();
+        if (records.isEmpty()){
             System.out.println("No records found!");
             return null;
         }
-        display.execute();
+        ConsoleHelper.printTable(records);
         while(true){
             int id = input.readInteger("Please enter the record id or enter \"-1\" to cancel: ");
             if (id == -1){
@@ -40,15 +41,11 @@ public class RemoveRecordCommand implements MenuCommand {
         }
         if (input.readConfirm("Do you want to remove this record? (Y/N): ")){
             if (manager.deleteRecord(id)){
-                System.out.println("Successfully deleted!");
-                if (manager.saveRecords()) {
-                    System.out.println("Successfully saved!");
-                } else {
-                    System.out.println("Failed to save!");
-                }
+                ConsoleHelper.printSuccess("deleted");
+                ConsoleHelper.saveAndReport(manager);
             }
             else{
-                System.out.println("Failed to delete!");
+                ConsoleHelper.printFail("delete");
             }
         }
         else{
