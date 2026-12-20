@@ -1,5 +1,6 @@
 package Main;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Scanner;
@@ -41,12 +42,12 @@ public class ConsoleInput {
             }
         }
     }
-    public double readPositiveDouble(String prompt){
+    public BigDecimal readPositiveBigDecimal(String prompt){
         while(true){
             String input = readLine(prompt);
             try{
-                double value = Double.parseDouble(input);
-                if (Double.isInfinite(value) || Double.isNaN(value) || value < 0){
+                BigDecimal value = new BigDecimal(input);
+                if (value.compareTo(BigDecimal.ZERO) < 0){
                     System.out.println("Input cannot be negative or invalid. Please try again.");
                     continue;
                 }

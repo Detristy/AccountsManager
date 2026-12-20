@@ -1,10 +1,11 @@
 package Main;
 
 public enum RecordType {
-    FOOD(1,"Food"),
-    TRANSPORT(2,"Transport"),
-    SHOPPING(3,"Shopping"),
-    OTHER(4,"Other");
+    INCOME(1,"Income"),
+    FOOD(2,"Food"),
+    TRANSPORT(3,"Transport"),
+    SHOPPING(4,"Shopping"),
+    OTHER(5,"Other");
 
     private final int code;
     private final String description;

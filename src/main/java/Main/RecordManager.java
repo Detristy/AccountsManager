@@ -1,5 +1,7 @@
 package Main;
 
+import java.lang.reflect.Array;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 
@@ -12,11 +14,11 @@ public class RecordManager {
         records = storage.loadRecords();
     }
 
-    public void addRecord(String name, double price, RecordType type, LocalDate date){
+    public void addRecord(String name, BigDecimal price, RecordType type, LocalDate date){
         Record record = new Record(name,price,type,date);
         records.add(record);
     }
-    public void addRecord(String name,double price,RecordType type,String remark,LocalDate date){
+    public void addRecord(String name,BigDecimal price,RecordType type,String remark,LocalDate date){
         Record record = new Record(name,price,type,remark,date);
         records.add(record);
     }
@@ -54,7 +56,7 @@ public class RecordManager {
         return true;
     }
 
-    public boolean modifyRecordPrice(int id, double price) {
+    public boolean modifyRecordPrice(int id, BigDecimal price) {
         Record record = getRecord(id);
         if (record == null) {
             return false;
@@ -88,5 +90,15 @@ public class RecordManager {
         }
         record.setRemark(remark);
         return true;
+    }
+
+    public ArrayList<Record> getRecordsByType(RecordType targetType){
+        ArrayList<Record> filteredRecords = new ArrayList<Record>();
+        for (Record record : records){
+            if (record.getType() == targetType){
+                filteredRecords.add(record);
+            }
+        }
+        return filteredRecords;
     }
 }

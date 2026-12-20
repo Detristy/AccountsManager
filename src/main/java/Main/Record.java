@@ -1,28 +1,29 @@
 package Main;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public class Record {
     private String name;
-    private double price;
+    private BigDecimal price;
     private RecordType type;
     private String remark;
     private LocalDate date;
     public Record(){
         name = "Default";
-        price = 0.0;
+        price = new BigDecimal("0.0");
         type = RecordType.OTHER;
         remark = "Default";
         date = LocalDate.now();
     }
-    public Record(String name,double price,RecordType type,LocalDate date){
+    public Record(String name,BigDecimal price,RecordType type,LocalDate date){
         this.name = name;
         this.price = price;
         this.type = type;
         remark = "Default";
         this.date = date;
     }
-    public Record(String name,double price,RecordType type,String remark,LocalDate date){
+    public Record(String name,BigDecimal price,RecordType type,String remark,LocalDate date){
         this(name,price,type,date);
         this.remark = remark;
     }
@@ -32,10 +33,10 @@ public class Record {
     public void setName(String name){
         this.name = name;
     }
-    public double getPrice() {
+    public BigDecimal getPrice() {
         return price;
     }
-    public void setPrice(double price){
+    public void setPrice(BigDecimal price){
         this.price = price;
     }
     public RecordType getType(){
