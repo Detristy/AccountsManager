@@ -17,6 +17,12 @@ public class ConsoleInput {
         System.out.print(prompt);
         return scanner.nextLine().trim();
     }
+
+    /**
+     * 读取整数并判断用户输入
+     * @param prompt
+     * @return
+     */
     public int readInteger(String prompt){
         while(true){
             String input = readLine(prompt);
@@ -28,6 +34,12 @@ public class ConsoleInput {
             }
         }
     }
+
+    /**
+     * 读取日期并判断用户输入是否符合要求
+     *
+     * 如果用户不输入（直接 Enter）则返回当天日期
+     */
     public LocalDate readDate(String prompt){
         while(true){
             String input = readLine(prompt);
@@ -42,6 +54,10 @@ public class ConsoleInput {
             }
         }
     }
+
+    /**
+     * 读取 BigDecimal 并判断是否符合 Positive 的要求
+     */
     public BigDecimal readPositiveBigDecimal(String prompt){
         while(true){
             String input = readLine(prompt);
@@ -58,6 +74,10 @@ public class ConsoleInput {
             }
         }
     }
+
+    /**
+     * 读取确认信息，仅允许输入 Y 或 N，不区分大小写
+     */
     public boolean readConfirm(String prompt){
         while(true){
             String input = readLine(prompt);
@@ -72,6 +92,10 @@ public class ConsoleInput {
             }
         }
     }
+
+    /**
+     * 读取记录的类型，通过 readInteger 获取类型对应的 code
+     */
     public RecordType readRecordType(){
         System.out.println("|| CODE | DESCRIPTION ||");
         for(RecordType type : RecordType.values()){
@@ -82,6 +106,27 @@ public class ConsoleInput {
             RecordType type = RecordType.findByCode(input);
             if (type != null){
                 return type;
+            }
+            System.out.println("Invalid input. Please try again.");
+        }
+    }
+
+    /**
+     * 读取排序的类型，通过 readInteger 获取类型对应的 code
+     */
+    public SortField readSortField(){
+        System.out.println("|| CODE | DESCRIPTION ||");
+        for(SortField field : SortField.values()){
+            System.out.printf("|| %-4d | %-11s ||\n",field.getCode(),field.getDescription());
+        }
+        while(true){
+            int input = readInteger("Select next field or -1 to sort");
+            if (input == -1){
+                return null;
+            }
+            SortField field = SortField.findByCode(input);
+            if (field != null){
+                return field;
             }
             System.out.println("Invalid input. Please try again.");
         }

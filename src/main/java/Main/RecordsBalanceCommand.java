@@ -10,6 +10,9 @@ public class RecordsBalanceCommand implements MenuCommand{
         this.manager = manager;
     }
 
+    /**
+     * 对 BigDecimal 四舍五入取两位小数
+     */
     private static BigDecimal round(BigDecimal value){
         return value.setScale(2, RoundingMode.HALF_UP);
     }

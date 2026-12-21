@@ -19,6 +19,7 @@ public class ConsoleMenu {
         menuCommands.add(new RecordModifyCommand(manager,input));
         menuCommands.add(new RecordsBalanceCommand(manager));
         menuCommands.add(new RecordFilterCommand(manager,input));
+        menuCommands.add(new RecordSortCommand(manager,input));
         menuCommands.add(new RecordsDisplayCommand(manager));
     }
 

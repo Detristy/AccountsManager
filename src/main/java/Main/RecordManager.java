@@ -1,9 +1,9 @@
 package Main;
 
-import java.lang.reflect.Array;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 
 public class RecordManager {
     RecordStorage storage;
@@ -100,5 +100,15 @@ public class RecordManager {
             }
         }
         return filteredRecords;
+    }
+
+    /**
+     * 自定义排序功能，通过传入一个 comparator 实现
+     * 对接 RecordSortCommand
+     */
+    public ArrayList<Record> getSortedRecords(Comparator<Record> comparator){
+        ArrayList<Record> sortedRecords = new ArrayList<Record>(records);
+        sortedRecords.sort(comparator);
+        return sortedRecords;
     }
 }
