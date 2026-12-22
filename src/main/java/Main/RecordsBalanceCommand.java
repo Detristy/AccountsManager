@@ -6,8 +6,15 @@ import java.util.ArrayList;
 
 public class RecordsBalanceCommand implements MenuCommand{
     private final RecordManager manager;
+    private final ArrayList<Record> records;
+
     public RecordsBalanceCommand(RecordManager manager){
         this.manager = manager;
+        records = manager.getRecords();
+    }
+    public RecordsBalanceCommand(RecordManager manager,ArrayList<Record> records){
+        this.manager = manager;
+        this.records = records;
     }
 
     /**
@@ -18,7 +25,7 @@ public class RecordsBalanceCommand implements MenuCommand{
     }
 
     private static void showBalance(BigDecimal balance){
-        System.out.println("Your balance now is: "+round(balance));
+        System.out.println("Your balance is: "+round(balance));
     }
 
     @Override
@@ -28,7 +35,6 @@ public class RecordsBalanceCommand implements MenuCommand{
     @Override
     public void execute(){
         BigDecimal balance = BigDecimal.ZERO;
-        ArrayList<Record> records = manager.getRecords();
         if (records.isEmpty()){
             ConsoleHelper.printFail("get balance");
             return;

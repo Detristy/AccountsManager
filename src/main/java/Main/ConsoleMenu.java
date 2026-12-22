@@ -17,7 +17,7 @@ public class ConsoleMenu {
      * 目录架构：
      * 记录（Record）-> 添加（Add）/删除（Delete）/修改（Modify）/展示（Display）
      * 数据处理（Query）-> 排序（Sort）/筛选（Filter）
-     * 数据查询（Statistics) -> 余额查询（Balance）/按月查询（Monthly）
+     * 数据查询（Statistics) -> 余额查询（Balance）/按月查询余额（Monthly）
      * 退出（Exit）
      */
     public ConsoleMenu(){
@@ -32,7 +32,8 @@ public class ConsoleMenu {
                 new RecordFilterCommand(manager,input)
         )));
         menuCommands.add(new SubMenuCommand("Statistics",input,List.of(
-                new RecordsBalanceCommand(manager)
+                new RecordsBalanceCommand(manager),
+                new RecordGetMonthlyCommand(manager,input)
         )));
     }
 

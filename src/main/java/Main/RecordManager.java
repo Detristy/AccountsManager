@@ -2,6 +2,7 @@ package Main;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
 
@@ -107,6 +108,16 @@ public class RecordManager {
             }
         }
         return filteredRecords;
+    }
+
+    public ArrayList<Record> getRecordsByMonth(YearMonth Month){
+        ArrayList<Record> monthlyRecords = new ArrayList<Record>();
+        for (Record record : records){
+            if (YearMonth.from(record.getDate()).equals(Month)){
+                monthlyRecords.add(record);
+            }
+        }
+        return monthlyRecords;
     }
 
     /**

@@ -2,6 +2,7 @@ package Main;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
 import java.util.Scanner;
 
@@ -51,6 +52,26 @@ public class ConsoleInput {
             }
             catch (DateTimeParseException e){
                 System.out.println("Invalid input. Please use yyyy-MM-dd (e.g. 2026-12-20), or press Enter for today.");
+            }
+        }
+    }
+
+    /**
+     * 读取月份并判断用户输入是否符合要求
+     *
+     * 如果用户不输入（直接 Enter）则返回当天日期
+     */
+    public YearMonth readYearMonth(String prompt){
+        while(true){
+            String input = readLine(prompt);
+            if(input.isEmpty()){
+                return YearMonth.now();
+            }
+            try{
+                return YearMonth.parse(input);
+            }
+            catch (DateTimeParseException e){
+                System.out.println("Invalid input. Please use yyyy-MM (e.g. 2026-12), or press Enter for this month.");
             }
         }
     }
