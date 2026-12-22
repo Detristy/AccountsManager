@@ -1,4 +1,7 @@
-package Main;
+package accounts.ui;
+
+import accounts.model.Record;
+import accounts.service.RecordManager;
 
 import java.util.List;
 
@@ -18,7 +21,7 @@ public class ConsoleHelper {
      * 进行指定List的输出
      * 除普通Display外，对于排序或筛选后的List仍然可以使用
      */
-    public static void printTable(List<Record> records) {
+    public static void printTable(List<accounts.model.Record> records) {
         if (records.isEmpty()){
             System.out.println("No records found!");
             return;

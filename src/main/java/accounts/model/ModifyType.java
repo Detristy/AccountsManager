@@ -1,4 +1,4 @@
-package Main;
+package accounts.model;
 
 public enum ModifyType {
     NAME(1, "Name"),

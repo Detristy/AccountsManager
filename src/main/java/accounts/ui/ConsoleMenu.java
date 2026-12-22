@@ -1,4 +1,7 @@
-package Main;
+package accounts.ui;
+
+import accounts.service.RecordManager;
+import accounts.ui.command.*;
 
 import java.util.ArrayList;
 import java.util.List;

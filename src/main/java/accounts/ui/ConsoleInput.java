@@ -1,4 +1,7 @@
-package Main;
+package accounts.ui;
+
+import accounts.model.RecordType;
+import accounts.model.SortField;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

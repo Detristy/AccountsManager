@@ -1,4 +1,4 @@
-package Main;
+package accounts.model;
 
 import java.util.Comparator;
 

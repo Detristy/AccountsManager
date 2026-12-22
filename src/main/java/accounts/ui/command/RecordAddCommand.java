@@ -1,9 +1,15 @@
-package Main;
+package accounts.ui.command;
+
+import accounts.model.RecordType;
+import accounts.service.RecordManager;
+import accounts.ui.ConsoleHelper;
+import accounts.ui.ConsoleInput;
+import accounts.ui.MenuCommand;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-public class RecordAddCommand implements MenuCommand{
+public class RecordAddCommand implements MenuCommand {
     private final RecordManager manager;
     private final ConsoleInput input;
     public RecordAddCommand(RecordManager manager, ConsoleInput input) {

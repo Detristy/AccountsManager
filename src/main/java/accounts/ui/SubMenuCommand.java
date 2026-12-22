@@ -1,4 +1,4 @@
-package Main;
+package accounts.ui;
 
 import java.util.List;
 

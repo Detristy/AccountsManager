@@ -1,4 +1,4 @@
-package Main;
+package accounts.model;
 
 public enum RecordType {
     INCOME(1,"Income"),

@@ -1,5 +1,6 @@
-package Main;
+package accounts.storage;
 
+import accounts.model.Record;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonSyntaxException;
@@ -19,7 +20,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 
 public class RecordStorage {
-    private static final Type LIST_TYPE = new TypeToken<ArrayList<Record>>() {}.getType();
+    private static final Type LIST_TYPE = new TypeToken<ArrayList<accounts.model.Record>>() {}.getType();
     private final Path filepath;
     private final Gson gson;
 
@@ -42,7 +43,7 @@ public class RecordStorage {
      * @param records
      * @return
      */
-    public boolean saveRecordsToFile(ArrayList<Record> records){
+    public boolean saveRecordsToFile(ArrayList<accounts.model.Record> records){
         try {
             Path parent = filepath.getParent();
             if (parent != null) {
@@ -62,18 +63,18 @@ public class RecordStorage {
      * 从 json 文件加载数据
      * @return
      */
-    public ArrayList<Record> loadRecords(){
+    public ArrayList<accounts.model.Record> loadRecords(){
         if(!Files.exists(filepath)){
-            return new ArrayList<Record>();
+            return new ArrayList<accounts.model.Record>();
         }
         try{
             String json = Files.readString(filepath, StandardCharsets.UTF_8);
             if(json.isBlank()){
-                return new ArrayList<Record>();
+                return new ArrayList<accounts.model.Record>();
             }
-            ArrayList<Record> records = gson.fromJson(json, LIST_TYPE);
+            ArrayList<accounts.model.Record> records = gson.fromJson(json, LIST_TYPE);
             if (records == null){
-                return new ArrayList<Record>();
+                return new ArrayList<accounts.model.Record>();
             }
             return records;
         } catch (IOException | JsonSyntaxException | DateTimeParseException e) {

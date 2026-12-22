@@ -1,4 +1,9 @@
-package Main;
+package accounts.ui.command;
+
+import accounts.model.Record;
+import accounts.service.RecordManager;
+import accounts.ui.ConsoleHelper;
+import accounts.ui.MenuCommand;
 
 import java.util.ArrayList;
 

@@ -1,5 +1,11 @@
 package Main;
 
+import accounts.model.RecordType;
+import accounts.service.RecordManager;
+import accounts.storage.RecordStorage;
+import accounts.ui.ConsoleInput;
+import accounts.ui.MenuCommand;
+import accounts.ui.command.RecordGetMonthlyCommand;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -9,7 +15,6 @@ import java.io.PrintStream;
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.Scanner;
 
 import static org.junit.jupiter.api.Assertions.*;

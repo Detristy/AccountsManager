@@ -1,4 +1,4 @@
-package Main;
+package accounts.ui;
 
 public interface MenuCommand {
     String getTitle();

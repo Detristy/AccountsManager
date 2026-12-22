@@ -1,4 +1,4 @@
-package Main;
+package accounts.model;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

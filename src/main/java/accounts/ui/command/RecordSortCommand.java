@@ -1,9 +1,16 @@
-package Main;
+package accounts.ui.command;
+
+import accounts.model.Record;
+import accounts.model.SortField;
+import accounts.service.RecordManager;
+import accounts.ui.ConsoleHelper;
+import accounts.ui.ConsoleInput;
+import accounts.ui.MenuCommand;
 
 import java.util.Comparator;
 import java.util.HashSet;
 
-public class RecordSortCommand implements MenuCommand{
+public class RecordSortCommand implements MenuCommand {
     private final RecordManager manager;
     private final ConsoleInput input;
     public RecordSortCommand(RecordManager manager, ConsoleInput input){
@@ -17,7 +24,7 @@ public class RecordSortCommand implements MenuCommand{
     @Override
     public void execute() {
         HashSet<SortField> fieldHashSet = new HashSet<SortField>();
-        Comparator<Record> combined = null;
+        Comparator<accounts.model.Record> combined = null;
         while (true){
             SortField field = input.readSortField();
             if (field == null){

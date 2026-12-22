@@ -1,9 +1,15 @@
-package Main;
+package accounts.ui.command;
 
-import java.math.BigDecimal;
+import accounts.model.ModifyType;
+import accounts.model.Record;
+import accounts.service.RecordManager;
+import accounts.ui.ConsoleHelper;
+import accounts.ui.ConsoleInput;
+import accounts.ui.MenuCommand;
+
 import java.util.ArrayList;
 
-public class RecordModifyCommand implements MenuCommand{
+public class RecordModifyCommand implements MenuCommand {
     private final RecordManager manager;
     private final ConsoleInput input;
     public RecordModifyCommand(RecordManager manager, ConsoleInput input) {
