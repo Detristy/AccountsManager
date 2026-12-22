@@ -13,7 +13,14 @@ public class RecordManager {
         storage = new RecordStorage("data/records.json");
         records = storage.loadRecords();
     }
+    public RecordManager(RecordStorage storage){
+        this.storage = storage;
+        records = storage.loadRecords();
+    }
 
+    public void addRecord(Record record){
+        records.add(record);
+    }
     public void addRecord(String name, BigDecimal price, RecordType type, LocalDate date){
         Record record = new Record(name,price,type,date);
         records.add(record);

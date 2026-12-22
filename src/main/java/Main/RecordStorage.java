@@ -22,6 +22,7 @@ public class RecordStorage {
     private static final Type LIST_TYPE = new TypeToken<ArrayList<Record>>() {}.getType();
     private final Path filepath;
     private final Gson gson;
+
     public RecordStorage(String path){
         this.filepath = Paths.get(path);
         this.gson = new GsonBuilder().setPrettyPrinting().registerTypeAdapter(LocalDate.class, new TypeAdapter<LocalDate>() {
@@ -35,6 +36,12 @@ public class RecordStorage {
             }
         }.nullSafe()).create();
     }
+
+    /**
+     * 保存数据到 json 文件
+     * @param records
+     * @return
+     */
     public boolean saveRecordsToFile(ArrayList<Record> records){
         try {
             Path parent = filepath.getParent();
@@ -50,6 +57,11 @@ public class RecordStorage {
         }
         return true;
     }
+
+    /**
+     * 从 json 文件加载数据
+     * @return
+     */
     public ArrayList<Record> loadRecords(){
         if(!Files.exists(filepath)){
             return new ArrayList<Record>();
