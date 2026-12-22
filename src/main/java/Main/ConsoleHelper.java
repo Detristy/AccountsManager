@@ -42,4 +42,17 @@ public class ConsoleHelper {
             ConsoleHelper.printFail("save");
         }
     }
+
+    public static void clearScreen() {
+        if (System.console() != null) {
+            // 真实终端（如 macOS Terminal、iTerm2）：ANSI 真清屏
+            System.out.print("\033[H\033[2J");
+            System.out.flush();
+        } else {
+            // IntelliJ IDEA 等 IDE 控制台：退化为多行空行“伪清屏”
+            for (int i = 0; i < 30; i++) {
+                System.out.println();
+            }
+        }
+    }
 }

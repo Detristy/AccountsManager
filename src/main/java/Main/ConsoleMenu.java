@@ -13,26 +13,39 @@ public class ConsoleMenu {
     private final RecordManager manager = new RecordManager();
     private final List<MenuCommand> menuCommands = new ArrayList<>();
 
+    /**
+     * 目录架构：
+     * 记录（Record）-> 添加（Add）/删除（Delete）/修改（Modify）/展示（Display）
+     * 数据处理（Query）-> 排序（Sort）/筛选（Filter）
+     * 数据查询（Statistics) -> 余额查询（Balance）/按月查询（Monthly）
+     * 退出（Exit）
+     */
     public ConsoleMenu(){
-        menuCommands.add(new RecordAddCommand(manager,input));
-        menuCommands.add(new RecordRemoveCommand(manager,input));
-        menuCommands.add(new RecordModifyCommand(manager,input));
-        menuCommands.add(new RecordsBalanceCommand(manager));
-        menuCommands.add(new RecordFilterCommand(manager,input));
-        menuCommands.add(new RecordSortCommand(manager,input));
-        menuCommands.add(new RecordsDisplayCommand(manager));
+        menuCommands.add(new SubMenuCommand("Record",input,List.of(
+                new RecordAddCommand(manager,input),
+                new RecordRemoveCommand(manager,input),
+                new RecordModifyCommand(manager,input),
+                new RecordsDisplayCommand(manager)
+        )));
+        menuCommands.add(new SubMenuCommand("Query",input,List.of(
+                new RecordSortCommand(manager,input),
+                new RecordFilterCommand(manager,input)
+        )));
+        menuCommands.add(new SubMenuCommand("Statistics",input,List.of(
+                new RecordsBalanceCommand(manager)
+        )));
     }
 
     /**
      * 打印主菜单选项。
      */
     private void showMenu(){
-        System.out.println("=======");
+        System.out.println("==== MAIN MENU ====");
         for (int i = 0 ; i < menuCommands.size(); i++){
             System.out.println((i+1) + "." + menuCommands.get(i).getTitle());
         }
         System.out.println((menuCommands.size()+1) + ".Exit");
-        System.out.println("=======");
+        System.out.println("===================");
     }
 
     /**
