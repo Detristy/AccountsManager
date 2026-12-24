@@ -1,7 +1,5 @@
 package accounts.ui.command;
 
-import accounts.model.Record;
-import accounts.model.RecordType;
 import accounts.service.RecordManager;
 import accounts.ui.ConsoleHelper;
 import accounts.ui.MenuCommand;
@@ -41,6 +39,6 @@ public class RecordsBalanceCommand implements MenuCommand {
     @Override
     public void execute(){
         ConsoleHelper.printSuccess("got balance");
-        showBalance(round(manager.calculateBalance()));
+        showBalance(round(manager.calculateBalance(records)));
     }
 }

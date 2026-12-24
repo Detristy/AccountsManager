@@ -4,23 +4,173 @@ import accounts.model.Record;
 import accounts.model.RecordType;
 import accounts.service.RecordManager;
 import javafx.application.Application;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.util.ArrayList;
 
 public class AccountApp extends Application {
+    private final RecordManager manager = new RecordManager();
+    private VBox cardList;
+    private Label balanceLabel;
+    private Label statusLabel;
+
+    private void refresh(){
+        ArrayList<Record> records = manager.getRecords();
+
+        //刷新列表
+        cardList.getChildren().clear();
+        if (records.isEmpty()){
+            cardList.getChildren().add(new Label("No records found"));
+        }
+        else{
+            for (Record record : records){
+                cardList.getChildren().add(createRecordCard(record));
+            }
+        }
+
+        //刷新余额
+        BigDecimal balance = manager.calculateBalance().setScale(2,RoundingMode.HALF_UP);
+        balanceLabel.setText("Balance: " + balance.toPlainString());
+        balanceLabel.getStyleClass().removeAll("price-income","price-expense");
+        balanceLabel.getStyleClass().add(
+                balance.compareTo(BigDecimal.ZERO) >= 0 ? "price-income" : "price-expense"
+        );
+
+        //刷新数量
+        statusLabel.setText("Total: " + records.size() + " record" + (records.size() == 1 ? "" : "s"));
+    }
+
+    private void showAddDialog(Stage owner){
+        Stage dialog = new Stage();
+        dialog.initOwner(owner);
+        dialog.initModality(Modality.WINDOW_MODAL);
+        dialog.setTitle("Add Record");
+        dialog.setResizable(false);
+
+        // 弹窗标题区
+        Label heading = new Label("New Record");
+        heading.getStyleClass().add("dialog-title");
+        Label hint = new Label("Fill in the details below to log a transaction.");
+        hint.getStyleClass().add("dialog-subtitle");
+        VBox header = new VBox(4, heading, hint);
+
+        // 填写控件
+        TextField nameField = new TextField();
+        nameField.setPromptText("e.g. Dinner / Coffee");
+        nameField.getStyleClass().add("form-input");
+
+        TextField priceField = new TextField();
+        priceField.setPromptText("e.g. 10.00");
+        priceField.getStyleClass().add("form-input");
+
+        ComboBox<RecordType> typeBox = new ComboBox<>();
+        typeBox.getItems().addAll(RecordType.values());
+        typeBox.setValue(RecordType.FOOD);
+        typeBox.setMaxWidth(Double.MAX_VALUE);
+        typeBox.getStyleClass().add("form-input");
+
+        DatePicker datePicker = new DatePicker(LocalDate.now());
+        datePicker.setMaxWidth(Double.MAX_VALUE);
+        datePicker.getStyleClass().add("form-input");
+
+        TextField remarkField = new TextField();
+        remarkField.setPromptText("Optional");
+        remarkField.getStyleClass().add("form-input");
+
+        Label errorLabel = new Label();
+        errorLabel.getStyleClass().add("error-label");
+
+        // 两列表单（标签列固定，输入列自动撑满）
+        GridPane form = new GridPane();
+        form.setHgap(14);
+        form.setVgap(12);
+        ColumnConstraints labelCol = new ColumnConstraints();
+        labelCol.setMinWidth(60);
+        ColumnConstraints fieldCol = new ColumnConstraints();
+        fieldCol.setHgrow(Priority.ALWAYS);
+        form.getColumnConstraints().addAll(labelCol, fieldCol);
+
+        form.addRow(0, createFormLabel("Name"), nameField);
+        form.addRow(1, createFormLabel("Price"), priceField);
+        form.addRow(2, createFormLabel("Type"), typeBox);
+        form.addRow(3, createFormLabel("Date"), datePicker);
+        form.addRow(4, createFormLabel("Remark"), remarkField);
+
+        // 取消按钮
+        Button cancelButton = new Button("Cancel");
+        cancelButton.getStyleClass().add("cancel-button");
+        cancelButton.setCancelButton(true);
+        cancelButton.setOnAction(event -> dialog.close());
+
+        // 保存按钮
+        Button saveButton = new Button("Save Record");
+        saveButton.getStyleClass().add("add-button");
+        saveButton.setDefaultButton(true);
+        saveButton.setOnAction(event -> {
+            String name = nameField.getText().trim();
+            if (name.isEmpty()){
+                errorLabel.setText("Please enter a name.");
+                return;
+            }
+
+            BigDecimal price;
+            try{
+                price = new BigDecimal(priceField.getText().trim());
+                if (price.compareTo(BigDecimal.ZERO) < 0){
+                    errorLabel.setText("Price cannot be negative.");
+                    return;
+                }
+            }
+            catch (NumberFormatException e){
+                errorLabel.setText("Please enter a valid number for price.");
+                return;
+            }
+
+            RecordType type = typeBox.getValue();
+            LocalDate date = datePicker.getValue() != null ? datePicker.getValue() : LocalDate.now();
+            String remark = remarkField.getText().trim();
+            if (remark.isEmpty()){
+                manager.addRecord(name,price,type,date);
+            }
+            else{
+                manager.addRecord(name,price,type,remark,date);
+            }
+
+            manager.saveRecords();
+            refresh();
+            dialog.close();
+        });
+
+        HBox actions = new HBox(10, cancelButton, saveButton);
+        actions.setAlignment(Pos.CENTER_RIGHT);
+
+        VBox root = new VBox(16, header, form, errorLabel, actions);
+        root.setPadding(new Insets(22, 24, 20, 24));
+        root.getStyleClass().add("dialog-root");
+
+        Scene scene = new Scene(root, 380, 380);
+        scene.getStylesheets().add(getClass().getResource("/style.css").toExternalForm());
+        dialog.setScene(scene);
+        dialog.showAndWait();
+    }
+
+    private Label createFormLabel(String text) {
+        Label label = new Label(text);
+        label.getStyleClass().add("form-label");
+        return label;
+    }
+
     private HBox createRecordCard(Record record){
-        /**
-         * 左侧区域：第一行显示 name，第二行显示 type+date+remark
-         */
+        // 左侧区域：第一行显示 name，第二行显示 type+date+remark
         Label nameLabel = new Label(record.getName());
         String subtitle = record.getType().getDescription() + " · " +
                 record.getDate() + " · " + record.getRemark();
@@ -29,26 +179,19 @@ public class AccountApp extends Application {
         nameLabel.getStyleClass().add("card-name");
         subLabel.getStyleClass().add("card-subtitle");
 
-        /**
-         * 右侧区域
-         * 显示该 record 的 price
-         * 如果是 INCOME 则使用+号，否则为-号
-         */
+        //右侧区域
+        //显示该 record 的 price
+        // 如果是 INCOME 则使用+号，否则为-号
         boolean isIncome = record.getType() == RecordType.INCOME;
         String prefix = isIncome ? "+" : "-";
         String priceText = prefix + record.getPrice().setScale(2, RoundingMode.HALF_UP).toPlainString();
         Label priceLabel = new Label(priceText);
         priceLabel.getStyleClass().add(isIncome ? "price-income" : "price-expense");
 
-        /**
-         * 排版弹簧
-         */
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        /**
-         * 封装左右两侧的内容
-         */
+        //封装左右两侧
         HBox card = new HBox(4,left,spacer,priceLabel);
         card.setAlignment(Pos.CENTER_LEFT);
         card.setPadding(new Insets(12,16,12,16));
@@ -62,71 +205,58 @@ public class AccountApp extends Application {
 
         stage.setTitle("Accounts Test");
 
-        RecordManager manager = new RecordManager();
-        ObservableList<Record> records = FXCollections.observableArrayList(manager.getRecords());
-
-        /**
-         * 将每个记录的 HBox 封装到一个大的 VBox 内
-         */
-        VBox cardList = new VBox(10);
+        //将每个记录的 HBox 封装到一个大的 VBox 内
+        cardList = new VBox(10);
         cardList.setAlignment(Pos.CENTER);
         cardList.setPadding(new Insets(16));
-        if (records.isEmpty()){
-            cardList.getChildren().add(new Label("No records found!"));
-        }
-        else {
-            for (Record record : records) {
-                cardList.getChildren().add(createRecordCard(record));
-            }
-        }
         cardList.getStyleClass().add("card-list");
 
-        /**
-         * 新建一个滚动界面
-         */
+        // 滚动界面
         ScrollPane scrollPane = new ScrollPane(cardList);
         scrollPane.setFitToWidth(true);
         scrollPane.getStyleClass().add("card-scroll");
 
-        /**
-         * 大标题
-         */
+        // 大标题
         Label titleLabel = new Label("Accounts Manager");
         titleLabel.getStyleClass().add("app-title");
 
-        /**
-         * 计算余额
-         * 如果余额 >0 则使用 Income 的样式，否则使用 Expense 的样式
-         */
-        BigDecimal balance = manager.calculateBalance();
-        Label balanceLabel = new Label("Balance: " + balance.toPlainString());
-        balanceLabel.getStyleClass().add(balance.compareTo(BigDecimal.ZERO) >= 0 ?
-                "balance-income" : "balance-expense");
-
         Region headerSpacer = new Region();
         HBox.setHgrow(headerSpacer, Priority.ALWAYS);
+
+        balanceLabel = new Label();
 
         HBox topBar = new HBox(12,titleLabel,headerSpacer,balanceLabel);
         topBar.setAlignment(Pos.CENTER_LEFT);
         topBar.setPadding(new Insets(12,16,12,16));
         topBar.getStyleClass().add("top-bar");
 
-        /**
-         * 底部状态栏
-         */
-        Label statusLabel = new Label("Total: " + records.size() + " record" + (records.size() == 1 ? "" : "s"));
+        // 底部状态栏
+        statusLabel = new Label();
         statusLabel.getStyleClass().add("status-bar");
         statusLabel.setPadding(new Insets(8,16,12,16));
 
-        /**
-         * 使用 BorderPane 整合所有元素
-         */
+        refresh();
+
+        Region ButtonSpacer = new Region();
+        HBox.setHgrow(ButtonSpacer, Priority.ALWAYS);
+
+        Button addButton = new Button("+ Add");
+        addButton.getStyleClass().add("add-button");
+        addButton.setOnAction(event -> showAddDialog(stage));
+
+        // 按钮栏
+        HBox buttonBar = new HBox(12,statusLabel,ButtonSpacer,addButton);
+        buttonBar.setAlignment(Pos.CENTER_LEFT);
+        buttonBar.setPadding(new Insets(12,16,12,16));
+        buttonBar.getStyleClass().add("bottom-bar");
+
+        // 使用 BorderPane 整合所有元素
         BorderPane root = new BorderPane();
         root.setTop(topBar);
         root.setCenter(scrollPane);
-        root.setBottom(statusLabel);
+        root.setBottom(buttonBar);
 
-        Scene scene = new Scene(root);
+        Scene scene = new Scene(root,560,640);
         scene.getStylesheets().add(getClass().getResource("/style.css").toExternalForm());
         stage.setScene(scene);
         stage.show();

@@ -146,4 +146,17 @@ public class RecordManager {
         }
         return balance;
     }
+
+    public BigDecimal calculateBalance(ArrayList<accounts.model.Record> records){
+        BigDecimal balance = BigDecimal.ZERO;
+        for (Record record : records){
+            if (record.getType() == RecordType.INCOME){
+                balance = balance.add(record.getPrice());
+            }
+            else{
+                balance = balance.subtract(record.getPrice());
+            }
+        }
+        return balance;
+    }
 }
