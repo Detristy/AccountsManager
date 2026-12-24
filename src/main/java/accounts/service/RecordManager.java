@@ -133,4 +133,17 @@ public class RecordManager {
         sortedRecords.sort(comparator);
         return sortedRecords;
     }
+
+    public BigDecimal calculateBalance(){
+        BigDecimal balance = BigDecimal.ZERO;
+        for (Record record : records){
+            if (record.getType() == RecordType.INCOME){
+                balance = balance.add(record.getPrice());
+            }
+            else{
+                balance = balance.subtract(record.getPrice());
+            }
+        }
+        return balance;
+    }
 }

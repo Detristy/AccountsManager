@@ -40,20 +40,7 @@ public class RecordsBalanceCommand implements MenuCommand {
     }
     @Override
     public void execute(){
-        BigDecimal balance = BigDecimal.ZERO;
-        if (records.isEmpty()){
-            ConsoleHelper.printFail("get balance");
-            return;
-        }
-        for (Record record : records){
-            if (record.getType() == RecordType.INCOME){
-                balance = balance.add(record.getPrice());
-            }
-            else{
-                balance = balance.subtract(record.getPrice());
-            }
-        }
         ConsoleHelper.printSuccess("got balance");
-        showBalance(round(balance));
+        showBalance(round(manager.calculateBalance()));
     }
 }
