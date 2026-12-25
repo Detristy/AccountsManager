@@ -45,6 +45,10 @@
     -fx-text-fill: #16a34a;
 }
 
+.price-subtitle {
+    -fx-font-size: 10px;
+}
+
 .price-expense {
     -fx-font-size: 16px;
     -fx-font-weight: bold;

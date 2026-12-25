@@ -28,6 +28,7 @@
 
 - **Java**: OpenJDK 27
 - **构建工具**: Maven
+- **桌面界面**: JavaFX `27.0.1.1`
 - **JSON 序列化**: Gson `2.12.1`（注册 `.nullSafe()` 的 `LocalDate` `TypeAdapter`）
 - **单元测试**: JUnit 5（`junit-jupiter` `5.11.4`）
 
@@ -76,10 +77,27 @@ account-manager/
 
 ## 快速开始
 
+### 环境要求
+
+- JDK 27（`java -version` 应显示 27.x）
+- Apache Maven 3.9+（`mvn -version` 应指向上述 JDK 27）
+
+### 在命令行中运行
+
+在项目根目录（包含 `pom.xml`）执行：
+
+```bash
+mvn compile exec:java     # 启动命令行菜单版（入口：accounts.Main）
+mvn javafx:run            # 启动 JavaFX 桌面版（入口：accounts.gui.Launcher）
+mvn test                  # 运行 JUnit 单元测试
+mvn clean package         # 编译、测试并打包到 target/
+```
+
 ### 在 IntelliJ IDEA 中运行
 
-1. 打开本项目根目录（包含 `pom.xml` 的目录），等待 Maven 自动加载依赖（`gson` 与 `junit-jupiter`）。
-2. 运行 [Main.java](src/main/java/accounts/Main.java) 即可进入主菜单：
+1. 打开本项目根目录（包含 `pom.xml` 的目录），等待 Maven 自动加载依赖（`gson`、`junit-jupiter` 与 JavaFX）。
+2. 确认 **Project SDK** 为 JDK 27，然后重新加载 Maven 项目。
+3. 运行 [Launcher.java](src/main/java/accounts/gui/Launcher.java) 启动桌面版；运行 [Main.java](src/main/java/accounts/Main.java) 启动命令行版，即可进入主菜单：
 
 ```text
 ==== MAIN MENU ====
@@ -93,7 +111,7 @@ account-manager/
 ### 运行单元测试
 
 - **IntelliJ IDEA**：右键 `src/test/java` → `Run 'All Tests'`。
-- **命令行**（若本机已安装 Maven）：
+- **命令行**：
   ```bash
   mvn test
   ```
