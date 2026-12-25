@@ -52,17 +52,21 @@ public class AccountApp extends Application {
         statusLabel.setText("Total: " + records.size() + " record" + (records.size() == 1 ? "" : "s"));
     }
 
-    private void showAddDialog(Stage owner){
+    private void showRecordDialog(Stage owner,Record record){
+        boolean isEdit = record != null;
+
         Stage dialog = new Stage();
         dialog.initOwner(owner);
         dialog.initModality(Modality.WINDOW_MODAL);
-        dialog.setTitle("Add Record");
+        dialog.setTitle(isEdit ? "Edit Record" : "Add Record");
         dialog.setResizable(false);
 
         // 弹窗标题区
-        Label heading = new Label("New Record");
+        Label heading = new Label(isEdit ? "Edit Record" : "New Record");
         heading.getStyleClass().add("dialog-title");
-        Label hint = new Label("Fill in the details below to log a transaction.");
+        Label hint = new Label(isEdit
+                ? "Update the details below and save your changes."
+                : "Fill in the details below to log a transaction.");
         hint.getStyleClass().add("dialog-subtitle");
         VBox header = new VBox(4, heading, hint);
 
@@ -92,6 +96,15 @@ public class AccountApp extends Application {
         Label errorLabel = new Label();
         errorLabel.getStyleClass().add("error-label");
 
+        //若处于编辑模式，则预填表单
+        if (isEdit){
+            nameField.setText(record.getName());
+            priceField.setText(record.getPrice().setScale(2, RoundingMode.HALF_UP).toPlainString());
+            datePicker.setValue(record.getDate());
+            typeBox.setValue(record.getType());
+            remarkField.setText(record.getRemark());
+        }
+
         // 两列表单（标签列固定，输入列自动撑满）
         GridPane form = new GridPane();
         form.setHgap(14);
@@ -119,6 +132,7 @@ public class AccountApp extends Application {
         saveButton.getStyleClass().add("add-button");
         saveButton.setDefaultButton(true);
         saveButton.setOnAction(event -> {
+            //获取编辑信息
             String name = nameField.getText().trim();
             if (name.isEmpty()){
                 errorLabel.setText("Please enter a name.");
@@ -141,11 +155,23 @@ public class AccountApp extends Application {
             RecordType type = typeBox.getValue();
             LocalDate date = datePicker.getValue() != null ? datePicker.getValue() : LocalDate.now();
             String remark = remarkField.getText().trim();
-            if (remark.isEmpty()){
-                manager.addRecord(name,price,type,date);
+
+            //如果是编辑模式，直接对record进行修改
+            //否则使用 addRecord 添加
+            if (isEdit){
+                record.setName(name);
+                record.setPrice(price);
+                record.setDate(date);
+                record.setType(type);
+                record.setRemark(remark);
             }
             else{
-                manager.addRecord(name,price,type,remark,date);
+                if (remark.isEmpty()){
+                    manager.addRecord(name,price,type,date);
+                }
+                else{
+                    manager.addRecord(name,price,type,remark,date);
+                }
             }
 
             manager.saveRecords();
@@ -173,7 +199,8 @@ public class AccountApp extends Application {
     }
 
     private HBox createRecordCard(Record record){
-        // 左侧区域：第一行显示 name，第二行显示 type+date+remark
+        /*====左侧区域====*/
+        // 第一行显示 name，第二行显示 type+date+remark
         Label nameLabel = new Label(record.getName());
         String subtitle = record.getType().getDescription() + " · " +
                 record.getDate() + " · " + record.getRemark();
@@ -182,7 +209,7 @@ public class AccountApp extends Application {
         nameLabel.getStyleClass().add("card-name");
         subLabel.getStyleClass().add("card-subtitle");
 
-        //右侧区域
+        /*====中间区域====*/
         //显示该 record 的 price
         // 如果是 INCOME 则使用+号，否则为-号
         boolean isIncome = record.getType() == RecordType.INCOME;
@@ -191,6 +218,8 @@ public class AccountApp extends Application {
         Label priceLabel = new Label(priceText);
         priceLabel.getStyleClass().add(isIncome ? "price-income" : "price-expense");
 
+
+        /*====右侧区域====*/
         //删除按钮
         Button deleteButton = new Button("×");
         deleteButton.getStyleClass().add("delete-button");
@@ -212,6 +241,7 @@ public class AccountApp extends Application {
             Button cancelButton = (Button) pane.lookupButton(ButtonType.CANCEL);
             cancelButton.getStyleClass().add("cancel-button");
 
+            //判断按钮事件
             Optional<ButtonType> result = deleteAlert.showAndWait();
             if(result.isPresent() && result.get() == ButtonType.OK){
                 if(manager.deleteRecord(record)){
@@ -221,11 +251,18 @@ public class AccountApp extends Application {
             }
         });
 
+        //编辑按钮
+        Button editButton = new Button("✎");
+        editButton.getStyleClass().add("edit-button");
+        editButton.setOnAction(event ->{
+            showRecordDialog((Stage)editButton.getScene().getWindow(), record);
+        });
+
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         //封装左右两侧
-        HBox card = new HBox(12,left,spacer,priceLabel,deleteButton);
+        HBox card = new HBox(8,left,spacer,priceLabel,editButton,deleteButton);
         card.setAlignment(Pos.CENTER_LEFT);
         card.setPadding(new Insets(12,16,12,16));
         card.getStyleClass().add("record-card");
@@ -275,7 +312,7 @@ public class AccountApp extends Application {
 
         Button addButton = new Button("+ Add");
         addButton.getStyleClass().add("add-button");
-        addButton.setOnAction(event -> showAddDialog(stage));
+        addButton.setOnAction(event -> showRecordDialog(stage,null));
 
         // 按钮栏
         HBox buttonBar = new HBox(12,statusLabel,buttonSpacer,addButton);
