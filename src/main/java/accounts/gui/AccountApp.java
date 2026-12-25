@@ -3,6 +3,7 @@ package accounts.gui;
 import accounts.model.Record;
 import accounts.model.RecordType;
 import accounts.service.RecordManager;
+import accounts.ui.command.RecordFilterCommand;
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -23,6 +24,8 @@ public class AccountApp extends Application {
     private VBox cardList;
     private Label balanceLabel;
     private Label statusLabel;
+    private Label incomeLabel;
+    private Label expenseLabel;
 
     /**
      * 刷新页面
@@ -47,6 +50,12 @@ public class AccountApp extends Application {
         balanceLabel.getStyleClass().add(
                 balance.compareTo(BigDecimal.ZERO) >= 0 ? "price-income" : "price-expense"
         );
+
+        BigDecimal income = manager.calculateBalance(manager.getRecordsByType(RecordType.INCOME)).setScale(2,RoundingMode.HALF_UP);
+        incomeLabel.setText("Income: " + income.toPlainString());
+
+        BigDecimal expense = balance.subtract(income);
+        expenseLabel.setText("Expense: " + expense.toPlainString());
 
         //刷新数量
         statusLabel.setText("Total: " + records.size() + " record" + (records.size() == 1 ? "" : "s"));
@@ -218,7 +227,6 @@ public class AccountApp extends Application {
         Label priceLabel = new Label(priceText);
         priceLabel.getStyleClass().add(isIncome ? "price-income" : "price-expense");
 
-
         /*====右侧区域====*/
         //删除按钮
         Button deleteButton = new Button("×");
@@ -273,7 +281,7 @@ public class AccountApp extends Application {
     @Override
     public void start(Stage stage){
 
-        stage.setTitle("Accounts Test");
+        stage.setTitle("Accounts Manager");
 
         //将每个记录的 HBox 封装到一个大的 VBox 内
         cardList = new VBox(10);
@@ -294,8 +302,15 @@ public class AccountApp extends Application {
         HBox.setHgrow(headerSpacer, Priority.ALWAYS);
 
         balanceLabel = new Label();
+        incomeLabel = new Label();
+        expenseLabel = new Label();
+        incomeLabel.getStyleClass().add("price-subtitle");
+        expenseLabel.getStyleClass().add("price-subtitle");
 
-        HBox topBar = new HBox(12,titleLabel,headerSpacer,balanceLabel);
+        VBox totalPriceVBox = new VBox(4,balanceLabel,new HBox(4,incomeLabel,expenseLabel));
+        totalPriceVBox.setAlignment(Pos.CENTER_RIGHT);
+
+        HBox topBar = new HBox(12,titleLabel,headerSpacer,totalPriceVBox);
         topBar.setAlignment(Pos.CENTER_LEFT);
         topBar.setPadding(new Insets(12,16,12,16));
         topBar.getStyleClass().add("top-bar");
