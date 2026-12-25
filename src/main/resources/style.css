@@ -265,3 +265,26 @@
 .edit-button:pressed {
     -fx-background-color: #bfdbfe;
 }
+
+/* ===== 筛选栏 ===== */
+.filter-bar {
+    -fx-background-color: #f8fafc;
+    -fx-border-color: transparent transparent #e2e8f0 transparent;
+    -fx-border-width: 1;
+}
+
+.filter-label {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #64748b;
+}
+
+.combo-box.form-input.filter-combo {
+    -fx-padding: 1 4;
+    -fx-font-size: 12px;
+}
+
+.filter-bar .cancel-button {
+    -fx-padding: 5 12;
+    -fx-font-size: 12px;
+}

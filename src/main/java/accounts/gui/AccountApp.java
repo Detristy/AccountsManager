@@ -12,17 +12,26 @@ import javafx.scene.layout.*;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
+import javax.swing.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Optional;
+import java.util.TreeSet;
 
 public class AccountApp extends Application {
     private final RecordManager manager = new RecordManager();
     private VBox cardList;
     private Label balanceLabel;
     private Label statusLabel;
+    private ComboBox<String> monthFilter;
+    private ComboBox<String> typeFilter;
+
+    //筛选检测
+    private boolean isUpdatingFilter = false;
 
     /**
      * 刷新页面
@@ -40,7 +49,7 @@ public class AccountApp extends Application {
             }
         }
 
-        //刷新余额
+        //刷新余额，总余额不随筛选而修改
         BigDecimal balance = manager.calculateBalance().setScale(2,RoundingMode.HALF_UP);
         balanceLabel.setText("Balance: " + balance.toPlainString());
         balanceLabel.getStyleClass().removeAll("price-income","price-expense");
@@ -52,6 +61,66 @@ public class AccountApp extends Application {
         statusLabel.setText("Total: " + records.size() + " record" + (records.size() == 1 ? "" : "s"));
     }
 
+    /**
+     * 对所有的修改，更新所有的 Filter
+     */
+    private void updateFilterOptions(){
+        isUpdatingFilter = true;
+        try {
+            String prevMonth = monthFilter.getValue();
+            String prevType = typeFilter.getValue();
+
+            TreeSet<String> months = new TreeSet<>(Comparator.reverseOrder());
+            TreeSet<String> types = new TreeSet<>();
+
+            for (Record r : manager.getRecords()){
+                months.add(YearMonth.from(r.getDate()).toString());
+                types.add(r.getType().getDescription());
+            }
+
+            monthFilter.getItems().setAll("All Months");
+            monthFilter.getItems().addAll(months);
+            monthFilter.setValue(prevMonth != null && months.contains(prevMonth) ? prevMonth : "All Months");
+
+            typeFilter.getItems().setAll("All Types");
+            typeFilter.getItems().addAll(types);
+            typeFilter.setValue(prevType != null && types.contains(prevType) ? prevType : "All Types");
+        }
+        finally {
+            isUpdatingFilter = false;
+        }
+    }
+
+    /**
+     * 应用 Filter 并进行刷新
+     * 对于非筛选操作的刷新均需使用 applyFilters
+     */
+    private void applyFilters() {
+        //防止多次刷新
+        if (isUpdatingFilter){
+            return;
+        }
+
+        String month = monthFilter.getValue();
+        String type = typeFilter.getValue();
+
+        ArrayList<Record> filtered = new ArrayList<>();
+        for (Record record : manager.getRecords()){
+            boolean matchMonth = month == null || month.equals("All Months") || month.equals(YearMonth.from(record.getDate()).toString());
+            boolean matchType = type == null || type.equals("All Types") || type.equals(record.getType().getDescription());
+            if (matchMonth && matchType) {
+                filtered.add(record);
+            }
+        }
+
+        refresh(filtered);
+    }
+
+    /**
+     * 修改操作窗口
+     * @param owner
+     * @param record
+     */
     private void showRecordDialog(Stage owner,Record record){
         boolean isEdit = record != null;
 
@@ -128,7 +197,7 @@ public class AccountApp extends Application {
         cancelButton.setOnAction(event -> dialog.close());
 
         // 保存按钮
-        Button saveButton = new Button("Save Record");
+        Button saveButton = new Button(isEdit ? "Save Changes" : "Save Record");
         saveButton.getStyleClass().add("add-button");
         saveButton.setDefaultButton(true);
         saveButton.setOnAction(event -> {
@@ -175,7 +244,8 @@ public class AccountApp extends Application {
             }
 
             manager.saveRecords();
-            refresh(manager.getRecords());
+            updateFilterOptions();
+            applyFilters();
             dialog.close();
         });
 
@@ -198,8 +268,20 @@ public class AccountApp extends Application {
         return label;
     }
 
+    private Label createFilterLabel(String text) {
+        Label label = new Label(text);
+        label.getStyleClass().add("filter-label");
+        return label;
+    }
+
+    /**
+     * 每一个 Record 都封装成一个卡片
+     * 包含 Record 的所有信息，删除按钮和编辑按钮
+     * @param record
+     * @return
+     */
     private HBox createRecordCard(Record record){
-        /*====左侧区域====*/
+        /* ====左侧区域==== */
         // 第一行显示 name，第二行显示 type+date+remark
         Label nameLabel = new Label(record.getName());
         String subtitle = record.getType().getDescription() + " · " +
@@ -209,7 +291,7 @@ public class AccountApp extends Application {
         nameLabel.getStyleClass().add("card-name");
         subLabel.getStyleClass().add("card-subtitle");
 
-        /*====中间区域====*/
+        /* ====中间区域==== */
         //显示该 record 的 price
         // 如果是 INCOME 则使用+号，否则为-号
         boolean isIncome = record.getType() == RecordType.INCOME;
@@ -219,7 +301,7 @@ public class AccountApp extends Application {
         priceLabel.getStyleClass().add(isIncome ? "price-income" : "price-expense");
 
 
-        /*====右侧区域====*/
+        /* ====右侧区域==== */
         //删除按钮
         Button deleteButton = new Button("×");
         deleteButton.getStyleClass().add("delete-button");
@@ -246,7 +328,8 @@ public class AccountApp extends Application {
             if(result.isPresent() && result.get() == ButtonType.OK){
                 if(manager.deleteRecord(record)){
                     manager.saveRecords();
-                    refresh(manager.getRecords());
+                    updateFilterOptions();
+                    applyFilters();
                 }
             }
         });
@@ -286,6 +369,7 @@ public class AccountApp extends Application {
         scrollPane.setFitToWidth(true);
         scrollPane.getStyleClass().add("card-scroll");
 
+        /* ==== topBar状态栏 ==== */
         // 大标题
         Label titleLabel = new Label("Accounts Manager");
         titleLabel.getStyleClass().add("app-title");
@@ -300,12 +384,46 @@ public class AccountApp extends Application {
         topBar.setPadding(new Insets(12,16,12,16));
         topBar.getStyleClass().add("top-bar");
 
-        // 底部状态栏
+        /* ==== filterBar状态栏 ==== */
+        //筛选月份和类别
+        monthFilter = new ComboBox<>();
+        typeFilter = new ComboBox<>();
+
+        updateFilterOptions();
+
+        monthFilter.setOnAction(event -> applyFilters());
+        typeFilter.setOnAction(event -> applyFilters());
+
+        monthFilter.getStyleClass().addAll("form-input","filter-combo");
+        typeFilter.getStyleClass().addAll("form-input","filter-combo");
+
+        //重置
+        Button resetButton = new Button("Reset");
+        resetButton.setOnAction(event ->{
+            typeFilter.setValue("All Types");
+            monthFilter.setValue("All Months");
+            updateFilterOptions();
+            applyFilters();
+        });
+        resetButton.getStyleClass().add("cancel-button");
+
+        HBox filterBar = new HBox(10,
+                createFilterLabel("Month:"),monthFilter,
+                createFilterLabel("Type:"),typeFilter,
+                resetButton);
+        HBox.setMargin(resetButton,new Insets(0,0,0,5));
+        filterBar.setAlignment(Pos.CENTER_LEFT);
+        filterBar.setPadding(new Insets(12,16,12,16));
+        filterBar.getStyleClass().add("filter-bar");
+
+        VBox headerArea = new VBox(0,topBar,filterBar);
+
+        /* ==== 底部状态栏 ==== */
         statusLabel = new Label();
         statusLabel.getStyleClass().add("status-bar");
         statusLabel.setPadding(new Insets(8,16,12,16));
 
-        refresh(manager.getRecords());
+        applyFilters();
 
         Region buttonSpacer = new Region();
         HBox.setHgrow(buttonSpacer, Priority.ALWAYS);
@@ -322,7 +440,7 @@ public class AccountApp extends Application {
 
         // 使用 BorderPane 整合所有元素
         BorderPane root = new BorderPane();
-        root.setTop(topBar);
+        root.setTop(headerArea);
         root.setCenter(scrollPane);
         root.setBottom(buttonBar);
 
