@@ -55,6 +55,10 @@ public class RecordManager {
         return true;
     }
 
+    public boolean deleteRecord(Record record){
+        return records.remove(record);
+    }
+
     public boolean saveRecords(){
         return storage.saveRecordsToFile(records);
     }

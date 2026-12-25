@@ -183,3 +183,66 @@
     -fx-font-size: 12px;
     -fx-min-height: 16;
 }
+
+.delete-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #94a3b8;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 6;
+    -fx-padding: 2 8;
+    -fx-cursor: hand;
+}
+
+.delete-button:hover {
+    -fx-background-color: #fee2e2;
+    -fx-text-fill: #dc2626;
+}
+
+.delete-button:pressed {
+    -fx-background-color: #fecaca;
+}
+
+/* ===== 删除确认弹窗 ===== */
+.delete-alert {
+    -fx-background-color: #ffffff;
+    -fx-padding: 6 8 4 8;
+}
+
+/* 顶部标题区（默认有一块灰底，改成纯白更清爽） */
+.delete-alert > .header-panel {
+    -fx-background-color: #ffffff;
+    -fx-padding: 16 18 4 18;
+}
+
+.delete-alert > .header-panel .label {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0f172a;
+}
+
+/* 正文说明 */
+.delete-alert > .content.label {
+    -fx-font-size: 13px;
+    -fx-text-fill: #64748b;
+    -fx-padding: 6 18 14 18;
+}
+
+/* 危险操作红色按钮 */
+.danger-button {
+    -fx-background-color: #dc2626;
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8;
+    -fx-padding: 7 16;
+    -fx-cursor: hand;
+}
+
+.danger-button:hover {
+    -fx-background-color: #b91c1c;
+}
+
+.danger-button:pressed {
+    -fx-background-color: #991b1b;
+}

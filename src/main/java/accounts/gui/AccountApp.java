@@ -16,6 +16,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Optional;
 
 public class AccountApp extends Application {
     private final RecordManager manager = new RecordManager();
@@ -23,8 +24,10 @@ public class AccountApp extends Application {
     private Label balanceLabel;
     private Label statusLabel;
 
-    private void refresh(){
-        ArrayList<Record> records = manager.getRecords();
+    /**
+     * 刷新页面
+     */
+    private void refresh(ArrayList<Record> records){
 
         //刷新列表
         cardList.getChildren().clear();
@@ -146,7 +149,7 @@ public class AccountApp extends Application {
             }
 
             manager.saveRecords();
-            refresh();
+            refresh(manager.getRecords());
             dialog.close();
         });
 
@@ -188,11 +191,41 @@ public class AccountApp extends Application {
         Label priceLabel = new Label(priceText);
         priceLabel.getStyleClass().add(isIncome ? "price-income" : "price-expense");
 
+        //删除按钮
+        Button deleteButton = new Button("×");
+        deleteButton.getStyleClass().add("delete-button");
+        deleteButton.setOnAction(event ->{
+            Alert deleteAlert = new Alert(Alert.AlertType.CONFIRMATION);
+            deleteAlert.initOwner(deleteButton.getScene().getWindow());
+            deleteAlert.setTitle("Delete Record");
+            deleteAlert.setHeaderText(null);
+            deleteAlert.setContentText("Sure to delete \"" + record.getName() + "\" ?");
+
+            DialogPane pane = deleteAlert.getDialogPane();
+            pane.getStylesheets().add(getClass().getResource("/style.css").toExternalForm());
+            pane.getStyleClass().add("delete-alert");
+
+            Button okButton = (Button) pane.lookupButton(ButtonType.OK);
+            okButton.setText("Delete");
+            okButton.getStyleClass().add("danger-button");
+
+            Button cancelButton = (Button) pane.lookupButton(ButtonType.CANCEL);
+            cancelButton.getStyleClass().add("cancel-button");
+
+            Optional<ButtonType> result = deleteAlert.showAndWait();
+            if(result.isPresent() && result.get() == ButtonType.OK){
+                if(manager.deleteRecord(record)){
+                    manager.saveRecords();
+                    refresh(manager.getRecords());
+                }
+            }
+        });
+
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         //封装左右两侧
-        HBox card = new HBox(4,left,spacer,priceLabel);
+        HBox card = new HBox(12,left,spacer,priceLabel,deleteButton);
         card.setAlignment(Pos.CENTER_LEFT);
         card.setPadding(new Insets(12,16,12,16));
         card.getStyleClass().add("record-card");
@@ -235,17 +268,17 @@ public class AccountApp extends Application {
         statusLabel.getStyleClass().add("status-bar");
         statusLabel.setPadding(new Insets(8,16,12,16));
 
-        refresh();
+        refresh(manager.getRecords());
 
-        Region ButtonSpacer = new Region();
-        HBox.setHgrow(ButtonSpacer, Priority.ALWAYS);
+        Region buttonSpacer = new Region();
+        HBox.setHgrow(buttonSpacer, Priority.ALWAYS);
 
         Button addButton = new Button("+ Add");
         addButton.getStyleClass().add("add-button");
         addButton.setOnAction(event -> showAddDialog(stage));
 
         // 按钮栏
-        HBox buttonBar = new HBox(12,statusLabel,ButtonSpacer,addButton);
+        HBox buttonBar = new HBox(12,statusLabel,buttonSpacer,addButton);
         buttonBar.setAlignment(Pos.CENTER_LEFT);
         buttonBar.setPadding(new Insets(12,16,12,16));
         buttonBar.getStyleClass().add("bottom-bar");
