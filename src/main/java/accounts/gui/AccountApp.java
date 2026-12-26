@@ -3,7 +3,6 @@ package accounts.gui;
 import accounts.model.Record;
 import accounts.model.RecordType;
 import accounts.service.RecordManager;
-import accounts.ui.command.RecordFilterCommand;
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -18,10 +17,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.Optional;
-import java.util.TreeSet;
+import java.util.*;
 
 public class AccountApp extends Application {
     private final RecordManager manager = new RecordManager();
@@ -33,13 +29,27 @@ public class AccountApp extends Application {
     private ComboBox<String> monthFilter;
     private ComboBox<String> typeFilter;
 
-    //筛选检测
+    //当前选择的所有 Record
+    private ArrayList<Record> currentRecords = new ArrayList<>();
+
+    private HBox buttonBar;
+    private Button addButton;
+    private Button selectModeButton;
+    private Button selectAllButton;
+    private Button deleteSelectedButton;
+
+    //筛选更新状态检测
     private boolean isUpdatingFilter = false;
+
+    //多选状态检测
+    private boolean isSelectionMode = false;
+    private final HashSet<Record> selectedRecords = new HashSet<Record>();
 
     /**
      * 刷新页面
      */
     private void refresh(ArrayList<Record> records){
+        this.currentRecords = records;
 
         //刷新列表
         cardList.getChildren().clear();
@@ -66,8 +76,34 @@ public class AccountApp extends Application {
         BigDecimal expense = balance.subtract(income);
         expenseLabel.setText("Expense: " + expense.toPlainString());
 
-        //刷新数量
-        statusLabel.setText("Total: " + records.size() + " record" + (records.size() == 1 ? "" : "s"));
+        updateButtonBar();
+    }
+
+    /**
+     * 根据不同模式对底部 buttonBar 进行更新
+     */
+    private void updateButtonBar(){
+        buttonBar.getChildren().clear();
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        if (isSelectionMode){
+            statusLabel.setText("Selected: " + selectedRecords.size());
+
+            //批量删除按钮
+            deleteSelectedButton.setText("Delete (" + selectedRecords.size() + ")");
+            deleteSelectedButton.setDisable(selectedRecords.isEmpty());
+
+            selectModeButton.setText("Cancel");
+
+            buttonBar.getChildren().addAll(statusLabel, spacer, selectAllButton, selectModeButton, deleteSelectedButton);
+        }
+        else{
+            statusLabel.setText("Total: " + selectedRecords.size() + " record" + (selectedRecords.size() == 1 ? "" : "s"));
+            selectModeButton.setText("Select");
+
+            buttonBar.getChildren().addAll(statusLabel, spacer, selectModeButton, addButton);
+        }
     }
 
     /**
@@ -353,10 +389,34 @@ public class AccountApp extends Application {
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         //封装左右两侧
-        HBox card = new HBox(8,left,spacer,priceLabel,editButton,deleteButton);
+        HBox card = new HBox(8);
         card.setAlignment(Pos.CENTER_LEFT);
         card.setPadding(new Insets(12,16,12,16));
         card.getStyleClass().add("record-card");
+
+        //在多选状态下添加复选框
+        if (isSelectionMode){
+            CheckBox checkBox = new CheckBox();
+            checkBox.setSelected(selectedRecords.contains(record));
+            if (checkBox.isSelected()) {
+                card.getStyleClass().add("record-card-selected");
+            }
+            checkBox.setOnAction(event -> {
+                if (checkBox.isSelected()){
+                    selectedRecords.add(record);
+                    card.getStyleClass().add("record-card-selected");
+                }
+                else{
+                    selectedRecords.remove(record);
+                    card.getStyleClass().remove("record-card-selected");
+                }
+                updateButtonBar();
+            });
+            card.getChildren().addAll(checkBox,left,spacer,priceLabel);
+        }
+        else{
+            card.getChildren().addAll(left,spacer,priceLabel,editButton,deleteButton);
+        }
 
         return card;
     }
@@ -412,7 +472,7 @@ public class AccountApp extends Application {
         monthFilter.getStyleClass().addAll("form-input","filter-combo");
         typeFilter.getStyleClass().addAll("form-input","filter-combo");
 
-        //重置
+        //重置筛选按钮
         Button resetButton = new Button("Reset");
         resetButton.setOnAction(event ->{
             typeFilter.setValue("All Types");
@@ -438,20 +498,89 @@ public class AccountApp extends Application {
         statusLabel.getStyleClass().add("status-bar");
         statusLabel.setPadding(new Insets(8,16,12,16));
 
-        applyFilters();
-
         Region buttonSpacer = new Region();
         HBox.setHgrow(buttonSpacer, Priority.ALWAYS);
 
-        Button addButton = new Button("+ Add");
+        // 添加 Record 按钮
+        addButton = new Button("+ Add");
         addButton.getStyleClass().add("add-button");
         addButton.setOnAction(event -> showRecordDialog(stage,null));
 
+        //筛选按钮
+        selectModeButton = new Button("Select");
+        selectModeButton.getStyleClass().add("cancel-button");
+        selectModeButton.setOnAction(event -> {
+            isSelectionMode = !isSelectionMode;
+            if (isSelectionMode == false){
+                selectedRecords.clear();
+            }
+            applyFilters();
+        });
+
+        //全选
+        //如果全选了，则点击按钮退出全选状态
+        //如果没全选，则点击按钮进入全选状态
+        selectAllButton = new Button("Select All");
+        selectAllButton.getStyleClass().add("cancel-button");
+        selectAllButton.setOnAction(event -> {
+            boolean isAllSelected = !selectedRecords.isEmpty() && selectedRecords.containsAll(currentRecords);
+            selectAllButton.setText(isAllSelected ? "Clear All" : "Select All");
+            selectAllButton.setDisable(currentRecords.isEmpty());
+            if (isAllSelected){
+                selectedRecords.removeAll(currentRecords);
+            }
+            else{
+                selectedRecords.addAll(currentRecords);
+            }
+            applyFilters();
+        });
+
+        //删除 Selected 的记录
+        deleteSelectedButton = new Button("Delete Selected");
+        deleteSelectedButton.getStyleClass().add("danger-button");
+        deleteSelectedButton.setOnAction(event -> {
+            if (selectedRecords.isEmpty()){
+                return;
+            }
+            int count = selectedRecords.size();
+
+            //确认删除
+            Alert deleteAlert = new Alert(Alert.AlertType.CONFIRMATION);
+            deleteAlert.initOwner(deleteSelectedButton.getScene().getWindow());
+            deleteAlert.setTitle("Delete Confirmation");
+            deleteAlert.setHeaderText(null);
+            deleteAlert.setContentText("Sure to delete " + count + " selected record" + (count == 1 ? "" : "s") + "?");
+
+            DialogPane pane = deleteAlert.getDialogPane();
+            pane.getStylesheets().add(getClass().getResource("/style.css").toExternalForm());
+            pane.getStyleClass().add("delete-alert");
+
+            Button okButton = (Button) pane.lookupButton(ButtonType.OK);
+            okButton.setText("Delete (" + count + ")");
+            okButton.getStyleClass().add("danger-button");
+
+            Button cancelButton = (Button) pane.lookupButton(ButtonType.CANCEL);
+            cancelButton.getStyleClass().add("cancel-button");
+
+            Optional<ButtonType> result = deleteAlert.showAndWait();
+            if (result.isPresent() && result.get() == ButtonType.OK){
+                if(manager.deleteRecord(selectedRecords)){
+                    manager.saveRecords();
+                }
+                selectedRecords.clear();
+                isSelectionMode = false;
+                updateFilterOptions();
+                applyFilters();
+            }
+        });
+
         // 按钮栏
-        HBox buttonBar = new HBox(12,statusLabel,buttonSpacer,addButton);
+        buttonBar = new HBox(12);
         buttonBar.setAlignment(Pos.CENTER_LEFT);
         buttonBar.setPadding(new Insets(12,16,12,16));
         buttonBar.getStyleClass().add("bottom-bar");
+
+        applyFilters();
 
         // 使用 BorderPane 整合所有元素
         BorderPane root = new BorderPane();

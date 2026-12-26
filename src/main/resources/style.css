@@ -292,3 +292,8 @@
     -fx-padding: 5 12;
     -fx-font-size: 12px;
 }
+
+.record-card-selected {
+    -fx-background-color: #eff6ff;
+    -fx-border-color: #2563eb;
+}

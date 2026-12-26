@@ -8,6 +8,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 
 public class RecordManager {
@@ -44,6 +45,10 @@ public class RecordManager {
         if (idx < 0 || idx >= records.size())
             return null;
         return records.get(idx);
+    }
+
+    public boolean deleteRecord(Collection<Record> targets){
+        return records.removeAll(targets);
     }
 
     public boolean deleteRecord(int id){
