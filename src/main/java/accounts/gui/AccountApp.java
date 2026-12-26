@@ -45,6 +45,9 @@ public class AccountApp extends Application {
     private boolean isSelectionMode = false;
     private final HashSet<Record> selectedRecords = new HashSet<Record>();
 
+    //搜索框
+    private TextField searchField;
+
     /**
      * 刷新页面
      */
@@ -190,12 +193,15 @@ public class AccountApp extends Application {
 
         String month = monthFilter.getValue();
         String type = typeFilter.getValue();
+        String key = searchField.getText();
 
         ArrayList<Record> filtered = new ArrayList<>();
         for (Record record : manager.getRecords()){
             boolean matchMonth = month == null || month.equals("All Months") || month.equals(YearMonth.from(record.getDate()).toString());
             boolean matchType = type == null || type.equals("All Types") || type.equals(record.getType().getDescription());
-            if (matchMonth && matchType) {
+            boolean matchKey = key == null || record.getName().toLowerCase().contains(key.toLowerCase())
+                    || (record.getRemark() != null && record.getRemark().toLowerCase().contains(key.toLowerCase()));
+            if (matchMonth && matchType && matchKey) {
                 filtered.add(record);
             }
         }
@@ -248,7 +254,21 @@ public class AccountApp extends Application {
         topBar.setPadding(new Insets(12,16,12,16));
         topBar.getStyleClass().add("top-bar");
 
-        /* ==== filterBar状态栏 ==== */
+        /* ==== searchBar 搜索栏 ==== */
+        searchField = new TextField();
+        searchField.setPromptText("Search by name or remark...");
+        searchField.getStyleClass().add("form-input");
+        HBox.setHgrow(searchField, Priority.ALWAYS);
+        searchField.textProperty().addListener((observable, oldValue, newValue) -> {
+            applyFilters();
+        });
+
+        HBox searchBar = new HBox(12,createFilterLabel("Search"),searchField);
+        searchBar.setAlignment(Pos.CENTER_LEFT);
+        searchBar.setPadding(new Insets(12,16,12,16));
+        searchBar.getStyleClass().add("filter-bar");
+
+        /* ==== filterBar 状态栏 ==== */
         //筛选月份和类别
         monthFilter = new ComboBox<>();
         typeFilter = new ComboBox<>();
@@ -266,6 +286,7 @@ public class AccountApp extends Application {
         resetButton.setOnAction(event ->{
             typeFilter.setValue("All Types");
             monthFilter.setValue("All Months");
+            searchField.clear();
             updateFilterOptions();
             applyFilters();
         });
@@ -280,7 +301,7 @@ public class AccountApp extends Application {
         filterBar.setPadding(new Insets(12,16,12,16));
         filterBar.getStyleClass().add("filter-bar");
 
-        VBox headerArea = new VBox(0,topBar,filterBar);
+        VBox headerArea = new VBox(0,topBar,searchBar,filterBar);
 
         /* ==== 底部状态栏 ==== */
         statusLabel = new Label();
