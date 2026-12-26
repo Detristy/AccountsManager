@@ -9,17 +9,17 @@ import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
-import javafx.stage.Modality;
 import javafx.stage.Stage;
 
 import javax.swing.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.*;
 
 public class AccountApp extends Application {
+    private Stage primaryStage;
+
     private final RecordManager manager = new RecordManager();
     private VBox cardList;
     private Label balanceLabel;
@@ -58,7 +58,45 @@ public class AccountApp extends Application {
         }
         else{
             for (Record record : records){
-                cardList.getChildren().add(createRecordCard(record));
+                HBox card = RecordCard.create(
+                        record,
+                        isSelectionMode,
+                        selectedRecords.contains(record),
+                        checked -> {
+                            if (checked){
+                                selectedRecords.add(record);
+                            }
+                            else{
+                                selectedRecords.remove(record);
+                            }
+                            updateButtonBar();
+                        },
+                        () -> {
+                            RecordDialog.showRecordDialog(
+                                    primaryStage,
+                                    manager,
+                                    record,
+                                    () -> {
+                                        updateFilterOptions();
+                                        applyFilters();
+                                    }
+                            );
+                        },
+                        () -> {
+                            boolean confirmed = DialogHelper.confirmDelete(
+                                    primaryStage,
+                                    "Delete Record",
+                                    "Sure to delete \"" + record.getName() + "\" ?",
+                                    "Delete"
+                            );
+                            if (confirmed && manager.deleteRecord(record)){
+                                manager.saveRecords();
+                                updateFilterOptions();
+                                applyFilters();
+                            }
+                        }
+                );
+                cardList.getChildren().add(card);
             }
         }
 
@@ -96,10 +134,14 @@ public class AccountApp extends Application {
 
             selectModeButton.setText("Cancel");
 
+            boolean isAllSelected = !selectedRecords.isEmpty() && selectedRecords.containsAll(currentRecords);
+            selectAllButton.setText(isAllSelected ? "Clear All" : "Select All");
+            selectAllButton.setDisable(currentRecords.isEmpty());
+
             buttonBar.getChildren().addAll(statusLabel, spacer, selectAllButton, selectModeButton, deleteSelectedButton);
         }
         else{
-            statusLabel.setText("Total: " + selectedRecords.size() + " record" + (selectedRecords.size() == 1 ? "" : "s"));
+            statusLabel.setText("Total: " + currentRecords.size() + " record" + (currentRecords.size() == 1 ? "" : "s"));
             selectModeButton.setText("Select");
 
             buttonBar.getChildren().addAll(statusLabel, spacer, selectModeButton, addButton);
@@ -161,268 +203,15 @@ public class AccountApp extends Application {
         refresh(filtered);
     }
 
-    /**
-     * 修改操作窗口
-     * @param owner
-     * @param record
-     */
-    private void showRecordDialog(Stage owner,Record record){
-        boolean isEdit = record != null;
-
-        Stage dialog = new Stage();
-        dialog.initOwner(owner);
-        dialog.initModality(Modality.WINDOW_MODAL);
-        dialog.setTitle(isEdit ? "Edit Record" : "Add Record");
-        dialog.setResizable(false);
-
-        // 弹窗标题区
-        Label heading = new Label(isEdit ? "Edit Record" : "New Record");
-        heading.getStyleClass().add("dialog-title");
-        Label hint = new Label(isEdit
-                ? "Update the details below and save your changes."
-                : "Fill in the details below to log a transaction.");
-        hint.getStyleClass().add("dialog-subtitle");
-        VBox header = new VBox(4, heading, hint);
-
-        // 填写控件
-        TextField nameField = new TextField();
-        nameField.setPromptText("e.g. Dinner / Coffee");
-        nameField.getStyleClass().add("form-input");
-
-        TextField priceField = new TextField();
-        priceField.setPromptText("e.g. 10.00");
-        priceField.getStyleClass().add("form-input");
-
-        ComboBox<RecordType> typeBox = new ComboBox<>();
-        typeBox.getItems().addAll(RecordType.values());
-        typeBox.setValue(RecordType.FOOD);
-        typeBox.setMaxWidth(Double.MAX_VALUE);
-        typeBox.getStyleClass().add("form-input");
-
-        DatePicker datePicker = new DatePicker(LocalDate.now());
-        datePicker.setMaxWidth(Double.MAX_VALUE);
-        datePicker.getStyleClass().add("form-input");
-
-        TextField remarkField = new TextField();
-        remarkField.setPromptText("Optional");
-        remarkField.getStyleClass().add("form-input");
-
-        Label errorLabel = new Label();
-        errorLabel.getStyleClass().add("error-label");
-
-        //若处于编辑模式，则预填表单
-        if (isEdit){
-            nameField.setText(record.getName());
-            priceField.setText(record.getPrice().setScale(2, RoundingMode.HALF_UP).toPlainString());
-            datePicker.setValue(record.getDate());
-            typeBox.setValue(record.getType());
-            remarkField.setText(record.getRemark());
-        }
-
-        // 两列表单（标签列固定，输入列自动撑满）
-        GridPane form = new GridPane();
-        form.setHgap(14);
-        form.setVgap(12);
-        ColumnConstraints labelCol = new ColumnConstraints();
-        labelCol.setMinWidth(60);
-        ColumnConstraints fieldCol = new ColumnConstraints();
-        fieldCol.setHgrow(Priority.ALWAYS);
-        form.getColumnConstraints().addAll(labelCol, fieldCol);
-
-        form.addRow(0, createFormLabel("Name"), nameField);
-        form.addRow(1, createFormLabel("Price"), priceField);
-        form.addRow(2, createFormLabel("Type"), typeBox);
-        form.addRow(3, createFormLabel("Date"), datePicker);
-        form.addRow(4, createFormLabel("Remark"), remarkField);
-
-        // 取消按钮
-        Button cancelButton = new Button("Cancel");
-        cancelButton.getStyleClass().add("cancel-button");
-        cancelButton.setCancelButton(true);
-        cancelButton.setOnAction(event -> dialog.close());
-
-        // 保存按钮
-        Button saveButton = new Button(isEdit ? "Save Changes" : "Save Record");
-        saveButton.getStyleClass().add("add-button");
-        saveButton.setDefaultButton(true);
-        saveButton.setOnAction(event -> {
-            //获取编辑信息
-            String name = nameField.getText().trim();
-            if (name.isEmpty()){
-                errorLabel.setText("Please enter a name.");
-                return;
-            }
-
-            BigDecimal price;
-            try{
-                price = new BigDecimal(priceField.getText().trim());
-                if (price.compareTo(BigDecimal.ZERO) < 0){
-                    errorLabel.setText("Price cannot be negative.");
-                    return;
-                }
-            }
-            catch (NumberFormatException e){
-                errorLabel.setText("Please enter a valid number for price.");
-                return;
-            }
-
-            RecordType type = typeBox.getValue();
-            LocalDate date = datePicker.getValue() != null ? datePicker.getValue() : LocalDate.now();
-            String remark = remarkField.getText().trim();
-
-            //如果是编辑模式，直接对record进行修改
-            //否则使用 addRecord 添加
-            if (isEdit){
-                record.setName(name);
-                record.setPrice(price);
-                record.setDate(date);
-                record.setType(type);
-                record.setRemark(remark);
-            }
-            else{
-                if (remark.isEmpty()){
-                    manager.addRecord(name,price,type,date);
-                }
-                else{
-                    manager.addRecord(name,price,type,remark,date);
-                }
-            }
-
-            manager.saveRecords();
-            updateFilterOptions();
-            applyFilters();
-            dialog.close();
-        });
-
-        HBox actions = new HBox(10, cancelButton, saveButton);
-        actions.setAlignment(Pos.CENTER_RIGHT);
-
-        VBox root = new VBox(16, header, form, errorLabel, actions);
-        root.setPadding(new Insets(22, 24, 20, 24));
-        root.getStyleClass().add("dialog-root");
-
-        Scene scene = new Scene(root, 380, 380);
-        scene.getStylesheets().add(getClass().getResource("/style.css").toExternalForm());
-        dialog.setScene(scene);
-        dialog.showAndWait();
-    }
-
-    private Label createFormLabel(String text) {
-        Label label = new Label(text);
-        label.getStyleClass().add("form-label");
-        return label;
-    }
-
     private Label createFilterLabel(String text) {
         Label label = new Label(text);
         label.getStyleClass().add("filter-label");
         return label;
     }
 
-    /**
-     * 每一个 Record 都封装成一个卡片
-     * 包含 Record 的所有信息，删除按钮和编辑按钮
-     * @param record
-     * @return
-     */
-    private HBox createRecordCard(Record record){
-        /* ====左侧区域==== */
-        // 第一行显示 name，第二行显示 type+date+remark
-        Label nameLabel = new Label(record.getName());
-        String subtitle = record.getType().getDescription() + " · " +
-                record.getDate() + " · " + record.getRemark();
-        Label subLabel = new Label(subtitle);
-        VBox left = new VBox(4,nameLabel,subLabel);
-        nameLabel.getStyleClass().add("card-name");
-        subLabel.getStyleClass().add("card-subtitle");
-
-        /* ====中间区域==== */
-        //显示该 record 的 price
-        // 如果是 INCOME 则使用+号，否则为-号
-        boolean isIncome = record.getType() == RecordType.INCOME;
-        String prefix = isIncome ? "+" : "-";
-        String priceText = prefix + record.getPrice().setScale(2, RoundingMode.HALF_UP).toPlainString();
-        Label priceLabel = new Label(priceText);
-        priceLabel.getStyleClass().add(isIncome ? "price-income" : "price-expense");
-
-        /* ====右侧区域==== */
-        //删除按钮
-        Button deleteButton = new Button("×");
-        deleteButton.getStyleClass().add("delete-button");
-        deleteButton.setOnAction(event ->{
-            Alert deleteAlert = new Alert(Alert.AlertType.CONFIRMATION);
-            deleteAlert.initOwner(deleteButton.getScene().getWindow());
-            deleteAlert.setTitle("Delete Record");
-            deleteAlert.setHeaderText(null);
-            deleteAlert.setContentText("Sure to delete \"" + record.getName() + "\" ?");
-
-            DialogPane pane = deleteAlert.getDialogPane();
-            pane.getStylesheets().add(getClass().getResource("/style.css").toExternalForm());
-            pane.getStyleClass().add("delete-alert");
-
-            Button okButton = (Button) pane.lookupButton(ButtonType.OK);
-            okButton.setText("Delete");
-            okButton.getStyleClass().add("danger-button");
-
-            Button cancelButton = (Button) pane.lookupButton(ButtonType.CANCEL);
-            cancelButton.getStyleClass().add("cancel-button");
-
-            //判断按钮事件
-            Optional<ButtonType> result = deleteAlert.showAndWait();
-            if(result.isPresent() && result.get() == ButtonType.OK){
-                if(manager.deleteRecord(record)){
-                    manager.saveRecords();
-                    updateFilterOptions();
-                    applyFilters();
-                }
-            }
-        });
-
-        //编辑按钮
-        Button editButton = new Button("✎");
-        editButton.getStyleClass().add("edit-button");
-        editButton.setOnAction(event ->{
-            showRecordDialog((Stage)editButton.getScene().getWindow(), record);
-        });
-
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        //封装左右两侧
-        HBox card = new HBox(8);
-        card.setAlignment(Pos.CENTER_LEFT);
-        card.setPadding(new Insets(12,16,12,16));
-        card.getStyleClass().add("record-card");
-
-        //在多选状态下添加复选框
-        if (isSelectionMode){
-            CheckBox checkBox = new CheckBox();
-            checkBox.setSelected(selectedRecords.contains(record));
-            if (checkBox.isSelected()) {
-                card.getStyleClass().add("record-card-selected");
-            }
-            checkBox.setOnAction(event -> {
-                if (checkBox.isSelected()){
-                    selectedRecords.add(record);
-                    card.getStyleClass().add("record-card-selected");
-                }
-                else{
-                    selectedRecords.remove(record);
-                    card.getStyleClass().remove("record-card-selected");
-                }
-                updateButtonBar();
-            });
-            card.getChildren().addAll(checkBox,left,spacer,priceLabel);
-        }
-        else{
-            card.getChildren().addAll(left,spacer,priceLabel,editButton,deleteButton);
-        }
-
-        return card;
-    }
-
     @Override
     public void start(Stage stage){
+        this.primaryStage = stage;
 
         stage.setTitle("Accounts Manager");
 
@@ -504,7 +293,17 @@ public class AccountApp extends Application {
         // 添加 Record 按钮
         addButton = new Button("+ Add");
         addButton.getStyleClass().add("add-button");
-        addButton.setOnAction(event -> showRecordDialog(stage,null));
+        addButton.setOnAction(event -> {
+            RecordDialog.showRecordDialog(
+                    stage,
+                    manager,
+                    null,
+                    () -> {
+                        updateFilterOptions();
+                        applyFilters();
+                    }
+            );
+        });
 
         //筛选按钮
         selectModeButton = new Button("Select");
@@ -524,8 +323,6 @@ public class AccountApp extends Application {
         selectAllButton.getStyleClass().add("cancel-button");
         selectAllButton.setOnAction(event -> {
             boolean isAllSelected = !selectedRecords.isEmpty() && selectedRecords.containsAll(currentRecords);
-            selectAllButton.setText(isAllSelected ? "Clear All" : "Select All");
-            selectAllButton.setDisable(currentRecords.isEmpty());
             if (isAllSelected){
                 selectedRecords.removeAll(currentRecords);
             }
@@ -545,25 +342,13 @@ public class AccountApp extends Application {
             int count = selectedRecords.size();
 
             //确认删除
-            Alert deleteAlert = new Alert(Alert.AlertType.CONFIRMATION);
-            deleteAlert.initOwner(deleteSelectedButton.getScene().getWindow());
-            deleteAlert.setTitle("Delete Confirmation");
-            deleteAlert.setHeaderText(null);
-            deleteAlert.setContentText("Sure to delete " + count + " selected record" + (count == 1 ? "" : "s") + "?");
-
-            DialogPane pane = deleteAlert.getDialogPane();
-            pane.getStylesheets().add(getClass().getResource("/style.css").toExternalForm());
-            pane.getStyleClass().add("delete-alert");
-
-            Button okButton = (Button) pane.lookupButton(ButtonType.OK);
-            okButton.setText("Delete (" + count + ")");
-            okButton.getStyleClass().add("danger-button");
-
-            Button cancelButton = (Button) pane.lookupButton(ButtonType.CANCEL);
-            cancelButton.getStyleClass().add("cancel-button");
-
-            Optional<ButtonType> result = deleteAlert.showAndWait();
-            if (result.isPresent() && result.get() == ButtonType.OK){
+            boolean confirmed = DialogHelper.confirmDelete(
+                    deleteSelectedButton.getScene().getWindow(),
+                    "Delete Confirmation",
+                    "Sure to delete " + count + " selected record" + (count == 1 ? "" : "s") + "?",
+                    "Delete (" + count + ")"
+            );
+            if (confirmed){
                 if(manager.deleteRecord(selectedRecords)){
                     manager.saveRecords();
                 }
