@@ -1,26 +1,27 @@
 # AccountsManager
 
-一个基于 Java + Maven 的轻量级命令行个人记账工具（**CLI v1.0.0 里程碑版本**），支持账目增删改查、多级自由排序、按类型筛选、总余额与按月统计，并使用 JSON 本地持久化存储数据。
+一个基于 Java + Maven 的轻量级个人记账应用（**v2.0.0-gui 里程碑版本**），同时提供 **CLI 命令行版** 与 **JavaFX 现代卡片风桌面端**，支持账目增删改查、实时搜索、组合筛选、多级排序、收支余额统计与多选批量删除，并使用 JSON 本地持久化存储数据。
 
 ---
 
 ## 功能特性
 
-- **记录管理（Record）**
+- **桌面端界面（JavaFX GUI）**
+  - 圆角阴影卡片流布局（`style.css`），顶部实时展示总余额、收入与支出小计
+  - 统一新增 / 编辑模态弹窗（含非空名称与非负金额校验、`ComboBox` 分类、`DatePicker` 日历）
+  - 单卡删除确认弹窗与 **多选模式**（支持 `Select All` / `Clear All` 与批量删除）
+  - **实时关键词搜索**（忽略大小写匹配名称与备注）+ **按月 / 按分类动态组合筛选**（支持一键 `Reset`）
+  - 模块化拆分：`AccountApp`、`RecordCard`、`RecordDialog`、`DialogHelper`、`Launcher`
+- **命令行版本（CLI）**
   - 新增、删除、修改（名称 / 金额 / 分类 / 日期 / 备注）和表格展示全部记录
   - 金额全程使用 `BigDecimal` 避免浮点精度误差；日期使用 `LocalDate`（直接回车默认当天）
   - 内置分类枚举：`INCOME`（收入）、`FOOD`（餐饮）、`TRANSPORT`（交通）、`SHOPPING`（购物）、`OTHER`（其他）
-  - 增 / 删 / 改操作完成后自动实时保存至本地 JSON 文件
-- **查询视图（Query）**
-  - **Filter**：按 `RecordType` 筛选（返回副本，不修改原始列表）
-  - **Sort**：支持多字段自由组合先后顺序及升降序（基于 `Comparator.thenComparing`），内置防重复选择与 `-1` 取消保护
-- **统计汇总（Statistics）**
-  - **Get Balance**：自动区分 `INCOME` 与支出计算总余额（保留 2 位小数）
-  - **Monthly**：按 `YearMonth`（`yyyy-MM`，直接回车默认本月）查询指定月份明细与当月余额
-- **交互与架构**
-  - 统一 `ConsoleInput` 整行读取与异常捕获，防止非法输入导致崩溃
-  - 采用 `MenuCommand` 接口 + `SubMenuCommand` 二级子菜单（命令模式 / 组合模式），便于扩展
-  - 核心模型（`model`）、业务逻辑（`service`）和存储层（`storage`）与控制台界面完全解耦，为后续接入 JavaFX 桌面端做好准备
+  - **Filter** 按 `RecordType` 筛选；**Sort** 多字段自由组合先后顺序及升降序（基于 `Comparator.thenComparing`）
+  - **Get Balance** 总余额与 **Monthly** 按月（`YearMonth`）明细与余额查询
+  - 采用 `MenuCommand` 接口 + `SubMenuCommand` 二级子菜单（命令模式 / 组合模式）
+- **数据与架构**
+  - UTF-8 JSON 本地存储（`data/records.json`），使用 Gson + `.nullSafe()` `LocalDate` `TypeAdapter`，增删改实时落盘
+  - 核心模型（`model`）、业务逻辑（`service`）和存储层（`storage`）同时被 CLI 与 GUI 复用
 
 ---
 
@@ -53,6 +54,12 @@ account-manager/
     │   │   └── RecordManager.java
     │   ├── storage/                        # JSON 持久化
     │   │   └── RecordStorage.java
+    │   ├── gui/                            # JavaFX 桌面界面层
+    │   │   ├── Launcher.java
+    │   │   ├── AccountApp.java
+    │   │   ├── RecordCard.java
+    │   │   ├── RecordDialog.java
+    │   │   └── DialogHelper.java
     │   └── ui/                             # 控制台交互层
     │       ├── ConsoleHelper.java
     │       ├── ConsoleInput.java
@@ -68,6 +75,8 @@ account-manager/
     │           ├── RecordSortCommand.java
     │           ├── RecordsBalanceCommand.java
     │           └── RecordGetMonthlyCommand.java
+    ├── main/resources/
+    │   └── style.css                       # JavaFX 样式表
     └── test/java/Main/                     # JUnit 5 单元测试
         ├── RecordSortCommandTest.java
         └── RecordGetMonthlyCommandTest.java
@@ -126,8 +135,9 @@ mvn clean package         # 编译、测试并打包到 target/
 ## 里程碑与路线图
 
 - [x] **v1.0.0-cli**：完成命令行记账核心功能（CRUD、日期、`BigDecimal`、JSON 持久化、命令模式 + 二级子菜单、分类筛选、多级排序、余额与按月查询、JUnit 5 测试起步、按职责分包）
-- [ ] **v2.0（计划）**：基于 JavaFX 构建桌面 GUI（复用 `model` / `service` / `storage`），添加分类支出占比图表与月度预算
-- [ ] 持续完善单元测试、统一测试包路径（`accounts.ui.command`）并增加 CSV 导出 / 原子写入
+- [x] **v2.0.0-gui**：完成 JavaFX 桌面 GUI（卡片流 + CSS 样式、增/删/改弹窗、顶部收支小计、实时搜索、按月/按类型组合筛选、多选全选与批量删除、模块化拆分为 `RecordCard` / `RecordDialog` / `DialogHelper`）
+- [ ] **v3.0（计划）**：接入 SQLite + 原生 JDBC 数据库持久化（抽象存储接口，支持从 JSON 平滑迁移），以及分类支出占比饼图（`PieChart`）
+- [ ] 持续完善单元测试、统一测试包路径（`accounts.ui.command`）并增加 CSV 导出
 
 ---
 
