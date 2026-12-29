@@ -1,0 +1,121 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            artifact_suffix: mac-arm64
+          - os: windows-latest
+            artifact_suffix: windows-x64
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 27 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "27"
+          cache: maven
+
+      - name: Resolve app version
+        id: version
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            RAW="${GITHUB_REF_NAME#v}"
+            # jpackage requires numeric MAJOR.MINOR.PATCH
+            VER="$(echo "$RAW" | sed -E 's/^([0-9]+\.[0-9]+\.[0-9]+).*/\1/')"
+            if [[ ! "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              VER="3.0.0"
+            fi
+          else
+            VER="3.0.0"
+          fi
+          echo "app_version=$VER" >> "$GITHUB_OUTPUT"
+          echo "Using app version: $VER"
+
+      - name: Build and run tests
+        run: mvn -B package dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory=target/pkg-input
+
+      - name: Stage main jar
+        shell: bash
+        run: cp target/AccountsManager-1.0-SNAPSHOT.jar target/pkg-input/
+
+      - name: Package macOS DMG
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          mkdir -p dist
+          jpackage \
+            --type dmg \
+            --name AccountsManager \
+            --app-version "${{ steps.version.outputs.app_version }}" \
+            --input target/pkg-input \
+            --main-jar AccountsManager-1.0-SNAPSHOT.jar \
+            --main-class accounts.gui.Launcher \
+            --dest dist \
+            --java-options "--enable-native-access=ALL-UNNAMED"
+          mv "dist/AccountsManager-${{ steps.version.outputs.app_version }}.dmg" \
+             "dist/AccountsManager-${{ steps.version.outputs.app_version }}-${{ matrix.artifact_suffix }}.dmg"
+
+      - name: Package Windows app-image (zip)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          jpackage `
+            --type app-image `
+            --name AccountsManager `
+            --app-version "${{ steps.version.outputs.app_version }}" `
+            --input target/pkg-input `
+            --main-jar AccountsManager-1.0-SNAPSHOT.jar `
+            --main-class accounts.gui.Launcher `
+            --dest dist `
+            --java-options "--enable-native-access=ALL-UNNAMED"
+          Compress-Archive `
+            -Path "dist/AccountsManager" `
+            -DestinationPath "dist/AccountsManager-${{ steps.version.outputs.app_version }}-${{ matrix.artifact_suffix }}.zip"
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AccountsManager-${{ matrix.artifact_suffix }}
+          path: |
+            dist/*.dmg
+            dist/*.zip
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            artifacts/*.dmg
+            artifacts/*.zip

@@ -21,18 +21,19 @@ public class RecordManager {
     private final RecordRepository storage;
 
     public RecordManager() {
-        Path dbPath = Paths.get("data/accounts.db");
+        Path dataDir = Paths.get(System.getProperty("user.home"), ".accounts-manager");
+        Path dbPath = dataDir.resolve("accounts.db");
         boolean dbExists = Files.exists(dbPath);
         this.storage = new SqliteRecordStorage(dbPath.toString());
         this.records = storage.loadRecords();
 
-        //若数据库不存在才从 json 文件加载数据
+        //若数据库不存在才从旧版 json 文件迁移数据
         //防止未更新的 json 文件污染数据库
         if (!dbExists) {
             ArrayList<Record> legacy = (new RecordStorage("data/records.json")).loadRecords();
             if (!legacy.isEmpty()){
-                this.records.addAll(legacy);
                 this.storage.saveRecords(legacy);
+                this.records.addAll(storage.loadRecords());
             }
         }
     }
