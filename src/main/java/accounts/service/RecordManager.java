@@ -7,6 +7,9 @@ import accounts.model.RecordType;
 import accounts.storage.SqliteRecordStorage;
 
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -18,13 +21,19 @@ public class RecordManager {
     private final RecordRepository storage;
 
     public RecordManager() {
-        this.storage = new SqliteRecordStorage("data/accounts.db");
+        Path dbPath = Paths.get("data/accounts.db");
+        boolean dbExists = Files.exists(dbPath);
+        this.storage = new SqliteRecordStorage(dbPath.toString());
         this.records = storage.loadRecords();
 
-        if (this.records.isEmpty()){
+        //若数据库不存在才从 json 文件加载数据
+        //防止未更新的 json 文件污染数据库
+        if (!dbExists) {
             ArrayList<Record> legacy = (new RecordStorage("data/records.json")).loadRecords();
-            this.records.addAll(legacy);
-            this.storage.saveRecords(legacy);
+            if (!legacy.isEmpty()){
+                this.records.addAll(legacy);
+                this.storage.saveRecords(legacy);
+            }
         }
     }
 
@@ -33,57 +42,90 @@ public class RecordManager {
         this.records = storage.loadRecords();
     }
 
-    public void addRecord(accounts.model.Record record){
+    /**
+     * 接入数据库
+     * 传入不同数据向数据库传入 Record
+     * @param record
+     * @return
+     */
+    public boolean addRecord(Record record){
+        if (storage.supportsRowOperations() && !storage.insertRecord(record)){
+            return false;
+        }
         records.add(record);
+        return true;
     }
-    public void addRecord(String name, BigDecimal price, RecordType type, LocalDate date){
-        accounts.model.Record record = new accounts.model.Record(name,price,type,date);
-        records.add(record);
+    public boolean addRecord(String name, BigDecimal price, RecordType type, LocalDate date){
+        Record record = new Record(name,price,type,date);
+        return addRecord(record);
     }
-    public void addRecord(String name,BigDecimal price,RecordType type,String remark,LocalDate date){
-        accounts.model.Record record = new accounts.model.Record(name,price,type,remark,date);
-        records.add(record);
+    public boolean addRecord(String name,BigDecimal price,RecordType type,String remark,LocalDate date){
+        Record record = new Record(name,price,type,remark,date);
+        return addRecord(record);
     }
 
-    public ArrayList<accounts.model.Record> getRecords(){
+    public ArrayList<Record> getRecords(){
         return records;
     }
 
-    public accounts.model.Record getRecord(int id){
+    public Record getRecord(int id){
         int idx = id-1;
         if (idx < 0 || idx >= records.size())
             return null;
         return records.get(idx);
     }
 
+    /**
+     * 接入数据库
+     * 删除数据，根据传入不同的类型选择不同的删除方式
+     * @param targets
+     * @return
+     */
     public boolean deleteRecord(Collection<Record> targets){
-        return records.removeAll(targets);
-    }
-
-    public boolean deleteRecord(int id){
-        int idx = id-1;
-        if(idx < 0 || idx >= records.size()){
+        if (storage.supportsRowOperations() && !storage.deleteRecord(targets)){
             return false;
         }
-        records.remove(idx);
-        return true;
+        return records.removeAll(targets);
     }
-
+    public boolean deleteRecord(int id){
+        Record target = getRecord(id);
+        if (target == null){
+            return false;
+        }
+        return deleteRecord(target);
+    }
     public boolean deleteRecord(Record record){
+        if (storage.supportsRowOperations() && !storage.deleteRecord(record)){
+            return false;
+        }
         return records.remove(record);
     }
 
+    public boolean updateRecord(Record record){
+        if (storage.supportsRowOperations()){
+            return storage.updateRecord(record);
+        }
+        return true;
+    }
+
     public boolean saveRecords(){
+        if (storage.supportsRowOperations()){
+            return true;
+        }
         return storage.saveRecords(records);
     }
 
+    /**
+     * 修改 Record 信息
+     * 如果能成功在数据库更新，则返回 true
+     */
     public boolean modifyRecordName(int id, String name) {
         accounts.model.Record record = getRecord(id);
         if (record == null) {
             return false;
         }
         record.setName(name);
-        return true;
+        return updateRecord(record);
     }
 
     public boolean modifyRecordPrice(int id, BigDecimal price) {
@@ -92,7 +134,7 @@ public class RecordManager {
             return false;
         }
         record.setPrice(price);
-        return true;
+        return updateRecord(record);
     }
 
     public boolean modifyRecordType(int id, RecordType type) {
@@ -101,7 +143,7 @@ public class RecordManager {
             return false;
         }
         record.setType(type);
-        return true;
+        return updateRecord(record);
     }
 
     public boolean modifyRecordDate(int id, LocalDate date) {
@@ -110,7 +152,7 @@ public class RecordManager {
             return false;
         }
         record.setDate(date);
-        return true;
+        return updateRecord(record);
     }
 
     public boolean modifyRecordRemark(int id, String remark) {
@@ -119,10 +161,17 @@ public class RecordManager {
             return false;
         }
         record.setRemark(remark);
-        return true;
+        return updateRecord(record);
     }
 
-    public ArrayList<accounts.model.Record> getRecordsByType(RecordType targetType){
+    /**
+     * 筛选 Record
+     * ByType：筛选类型
+     * ByMonth：筛选月份
+     * @param targetType
+     * @return
+     */
+    public ArrayList<Record> getRecordsByType(RecordType targetType){
         ArrayList<accounts.model.Record> filteredRecords = new ArrayList<accounts.model.Record>();
         for (accounts.model.Record record : records){
             if (record.getType() == targetType){
@@ -132,7 +181,7 @@ public class RecordManager {
         return filteredRecords;
     }
 
-    public ArrayList<accounts.model.Record> getRecordsByMonth(YearMonth Month){
+    public ArrayList<Record> getRecordsByMonth(YearMonth Month){
         ArrayList<accounts.model.Record> monthlyRecords = new ArrayList<accounts.model.Record>();
         for (accounts.model.Record record : records){
             if (YearMonth.from(record.getDate()).equals(Month)){
@@ -152,6 +201,10 @@ public class RecordManager {
         return sortedRecords;
     }
 
+    /**
+     * 计算余额 和 按照给定的 Records 计算余额
+     * @return
+     */
     public BigDecimal calculateBalance(){
         BigDecimal balance = BigDecimal.ZERO;
         for (Record record : records){
@@ -164,7 +217,6 @@ public class RecordManager {
         }
         return balance;
     }
-
     public BigDecimal calculateBalance(ArrayList<accounts.model.Record> records){
         BigDecimal balance = BigDecimal.ZERO;
         for (Record record : records){

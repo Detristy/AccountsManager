@@ -11,6 +11,7 @@ import java.nio.file.Paths;
 import java.sql.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 
 public class SqliteRecordStorage implements RecordRepository {
     private final String jdbcUrl;
@@ -48,18 +49,124 @@ public class SqliteRecordStorage implements RecordRepository {
     }
 
     @Override
+    public boolean supportsRowOperations(){
+        return true;
+    }
+
+    @Override
+    public boolean insertRecord(Record record){
+        String insertSql = "INSERT INTO records (name, price, type, date, remark) VALUES (?, ?, ?, ?, ?)";
+        try (Connection connection = DriverManager.getConnection(jdbcUrl); PreparedStatement  insertPs = connection.prepareStatement(insertSql, Statement.RETURN_GENERATED_KEYS)){
+            insertPs.setString(1,record.getName());
+            insertPs.setString(2,record.getPrice().toPlainString());
+            insertPs.setString(3,record.getType().name());
+            insertPs.setString(4,record.getDate().toString());
+            insertPs.setString(5,record.getRemark());
+
+            int rows = insertPs.executeUpdate();
+            if (rows == 0){
+                return false;
+            }
+            try (ResultSet keys = insertPs.getGeneratedKeys()){
+                if (keys.next()){
+                    record.setId(keys.getInt(1));
+                }
+            }
+            return true;
+        }
+        catch (SQLException e) {
+            System.out.println("Failed to insert record: " + e.getMessage());
+            return false;
+        }
+    }
+
+    @Override
+    public boolean updateRecord(Record record){
+        if (record == null || record.getId() == null){
+            return false;
+        }
+        String updateSql = "UPDATE records SET name = ? , price = ?, type = ?, date = ?, remark = ? WHERE id = ?";
+        try (Connection connection = DriverManager.getConnection(jdbcUrl); PreparedStatement updatePs = connection.prepareStatement(updateSql)){
+            updatePs.setString(1,record.getName());
+            updatePs.setString(2,record.getPrice().toPlainString());
+            updatePs.setString(3,record.getType().name());
+            updatePs.setString(4,record.getDate().toString());
+            updatePs.setString(5,record.getRemark());
+
+            updatePs.setInt(6,record.getId());
+
+            return (updatePs.executeUpdate() == 1);
+        }
+        catch (SQLException e) {
+            System.out.println("Failed to update record: " + e.getMessage());
+            return false;
+        }
+    }
+
+    @Override
+    public boolean deleteRecord(Record record){
+        if (record == null || record.getId() == null){
+            return false;
+        }
+        String deleteSql = "DELETE FROM records WHERE id = ?";
+        try (Connection connection = DriverManager.getConnection(jdbcUrl); PreparedStatement deletePs = connection.prepareStatement(deleteSql)){
+             deletePs.setInt(1,record.getId());
+             return (deletePs.executeUpdate() == 1);
+        }
+        catch (SQLException e) {
+            System.out.println("Failed to delete record: " + e.getMessage());
+            return false;
+        }
+    }
+
+    @Override
+    public boolean deleteRecord(Collection<Record> targets){
+        if (targets == null || targets.isEmpty()){
+            return true;
+        }
+        String deleteSql = "DELETE FROM records WHERE id = ?";
+        try (Connection connection = DriverManager.getConnection(jdbcUrl)){
+             connection.setAutoCommit(false);
+             try(PreparedStatement deletePs = connection.prepareStatement(deleteSql)){
+                 for (Record record : targets){
+                     if (record.getId() == null){
+                         continue;
+                     }
+                     deletePs.setInt(1, record.getId());
+                     deletePs.executeUpdate();
+                 }
+                 connection.commit();
+                 return true;
+             }
+             catch (SQLException e) {
+                 connection.rollback();
+                 System.out.println("Failed to delete records: " + e.getMessage());
+                 return false;
+            }
+        }
+        catch (SQLException e) {
+            System.out.println("Failed to delete records: " + e.getMessage());
+            return false;
+        }
+    }
+
+    @Override
     public ArrayList<Record> loadRecords(){
         ArrayList<Record> records = new ArrayList<>();
         String sql = "SELECT id, name, price, type, date, remark FROM records ORDER BY id ASC";
 
         try (Connection connection = DriverManager.getConnection(jdbcUrl); PreparedStatement statement = connection.prepareStatement(sql); ResultSet resSet = statement.executeQuery()){
             while (resSet.next()){
+                Integer id = resSet.getInt("id");
                 String name = resSet.getString("name");
                 BigDecimal price = new BigDecimal(resSet.getString("price"));
                 RecordType type = RecordType.valueOf(resSet.getString("type"));
                 LocalDate date = LocalDate.parse(resSet.getString("date"));
                 String remark = resSet.getString("remark");
-                records.add(new Record(name,price,type,remark,date));
+
+                Record record = new Record(name,price,type,remark,date);
+                record.setId(id);
+                records.add(record);
             }
         }
         catch (SQLException e) {

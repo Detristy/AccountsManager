@@ -40,4 +40,42 @@ class SqliteRecordStorageTest {
                 () -> assertEquals("含单引号和中文", first.getRemark())
         );
     }
+
+    @Test
+    void singleRowCrud() {
+        String dbPath = tmpDir.resolve("crud.db").toString();
+        SqliteRecordStorage storage = new SqliteRecordStorage(dbPath);
+
+        // 1. Insert & generated id
+        Record r1 = new Record("Lunch", new BigDecimal("32.50"), RecordType.FOOD, "noodles", LocalDate.of(2026, 12, 29));
+        Record r2 = new Record("Bus", new BigDecimal("2.00"), RecordType.TRANSPORT, "line 1", LocalDate.of(2026, 12, 29));
+        assertTrue(storage.insertRecord(r1));
+        assertTrue(storage.insertRecord(r2));
+        assertNotNull(r1.getId());
+        assertNotNull(r2.getId());
+
+        int r1OriginalId = r1.getId();
+
+        // 2. Update (verify id does NOT change and remark updates)
+        r1.setPrice(new BigDecimal("35.00"));
+        r1.setRemark("noodles + egg");
+        assertTrue(storage.updateRecord(r1));
+
+        ArrayList<Record> afterUpdate = storage.loadRecords();
+        assertEquals(2, afterUpdate.size());
+        assertEquals(r1OriginalId, afterUpdate.get(0).getId());
+        assertEquals(0, new BigDecimal("35.00").compareTo(afterUpdate.get(0).getPrice()));
+        assertEquals("noodles + egg", afterUpdate.get(0).getRemark());
+
+        // 3. Single delete (verify r2's id stays unchanged)
+        int r2OriginalId = r2.getId();
+        assertTrue(storage.deleteRecord(r1));
+        ArrayList<Record> afterDelete = storage.loadRecords();
+        assertEquals(1, afterDelete.size());
+        assertEquals(r2OriginalId, afterDelete.get(0).getId());
+
+        // 4. Batch delete
+        assertTrue(storage.deleteRecord(afterDelete));
+        assertTrue(storage.loadRecords().isEmpty());
+    }
 }

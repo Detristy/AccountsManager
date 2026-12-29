@@ -135,6 +135,7 @@ public class RecordDialog {
                 record.setDate(date);
                 record.setType(type);
                 record.setRemark(remark);
+                manager.updateRecord(record);
             }
             else{
                 if (remark.isEmpty()){
