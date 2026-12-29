@@ -1,8 +1,10 @@
 package accounts.service;
 
+import accounts.storage.RecordRepository;
 import accounts.storage.RecordStorage;
 import accounts.model.Record;
 import accounts.model.RecordType;
+import accounts.storage.SqliteRecordStorage;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -12,16 +14,23 @@ import java.util.Collection;
 import java.util.Comparator;
 
 public class RecordManager {
-    RecordStorage storage;
     private final ArrayList<accounts.model.Record> records;
+    private final RecordRepository storage;
 
     public RecordManager() {
-        storage = new RecordStorage("data/records.json");
-        records = storage.loadRecords();
+        this.storage = new SqliteRecordStorage("data/accounts.db");
+        this.records = storage.loadRecords();
+
+        if (this.records.isEmpty()){
+            ArrayList<Record> legacy = (new RecordStorage("data/records.json")).loadRecords();
+            this.records.addAll(legacy);
+            this.storage.saveRecords(legacy);
+        }
     }
-    public RecordManager(RecordStorage storage){
+
+    public RecordManager(RecordRepository storage){
         this.storage = storage;
-        records = storage.loadRecords();
+        this.records = storage.loadRecords();
     }
 
     public void addRecord(accounts.model.Record record){
@@ -65,7 +74,7 @@ public class RecordManager {
     }
 
     public boolean saveRecords(){
-        return storage.saveRecordsToFile(records);
+        return storage.saveRecords(records);
     }
 
     public boolean modifyRecordName(int id, String name) {

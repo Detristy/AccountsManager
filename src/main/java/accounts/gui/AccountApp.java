@@ -193,14 +193,14 @@ public class AccountApp extends Application {
 
         String month = monthFilter.getValue();
         String type = typeFilter.getValue();
-        String key = searchField.getText();
+        String key = searchField.getText().trim().toLowerCase();
 
         ArrayList<Record> filtered = new ArrayList<>();
         for (Record record : manager.getRecords()){
             boolean matchMonth = month == null || month.equals("All Months") || month.equals(YearMonth.from(record.getDate()).toString());
             boolean matchType = type == null || type.equals("All Types") || type.equals(record.getType().getDescription());
-            boolean matchKey = key == null || record.getName().toLowerCase().contains(key.toLowerCase())
-                    || (record.getRemark() != null && record.getRemark().toLowerCase().contains(key.toLowerCase()));
+            boolean matchKey = key == null || record.getName().toLowerCase().contains(key)
+                    || (record.getRemark() != null && record.getRemark().toLowerCase().contains(key));
             if (matchMonth && matchType && matchKey) {
                 filtered.add(record);
             }

@@ -19,7 +19,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 
-public class RecordStorage {
+public class RecordStorage implements RecordRepository {
     private static final Type LIST_TYPE = new TypeToken<ArrayList<accounts.model.Record>>() {}.getType();
     private final Path filepath;
     private final Gson gson;
@@ -39,11 +39,37 @@ public class RecordStorage {
     }
 
     /**
+     * 从 json 文件加载数据
+     * @return
+     */
+    @Override
+    public ArrayList<Record> loadRecords(){
+        if(!Files.exists(filepath)){
+            return new ArrayList<Record>();
+        }
+        try{
+            String json = Files.readString(filepath, StandardCharsets.UTF_8);
+            if(json.isBlank()){
+                return new ArrayList<Record>();
+            }
+            ArrayList<accounts.model.Record> records = gson.fromJson(json, LIST_TYPE);
+            if (records == null){
+                return new ArrayList<Record>();
+            }
+            return records;
+        } catch (IOException | JsonSyntaxException | DateTimeParseException e) {
+            System.out.println("Failed to load records, starting with empty list: " + e.getMessage());
+        }
+        return new ArrayList<Record>();
+    }
+
+    /**
      * 保存数据到 json 文件
      * @param records
      * @return
      */
-    public boolean saveRecordsToFile(ArrayList<accounts.model.Record> records){
+    @Override
+    public boolean saveRecords(ArrayList<accounts.model.Record> records){
         try {
             Path parent = filepath.getParent();
             if (parent != null) {
@@ -57,29 +83,5 @@ public class RecordStorage {
             return false;
         }
         return true;
-    }
-
-    /**
-     * 从 json 文件加载数据
-     * @return
-     */
-    public ArrayList<accounts.model.Record> loadRecords(){
-        if(!Files.exists(filepath)){
-            return new ArrayList<accounts.model.Record>();
-        }
-        try{
-            String json = Files.readString(filepath, StandardCharsets.UTF_8);
-            if(json.isBlank()){
-                return new ArrayList<accounts.model.Record>();
-            }
-            ArrayList<accounts.model.Record> records = gson.fromJson(json, LIST_TYPE);
-            if (records == null){
-                return new ArrayList<accounts.model.Record>();
-            }
-            return records;
-        } catch (IOException | JsonSyntaxException | DateTimeParseException e) {
-            System.out.println("Failed to load records, starting with empty list: " + e.getMessage());
-        }
-        return new ArrayList<Record>();
     }
 }
